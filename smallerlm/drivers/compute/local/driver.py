@@ -11,7 +11,7 @@ from typing import Callable, Dict, Optional
 
 from smallerlm.config.schema import ComputeSpec, StageBundle, StageResult
 from smallerlm.core.drivers import BaseComputeDriver
-from smallerlm.core.env_manager import EnvManager
+from smallerlm.core.env_manager import EnvManager, get_all_env_specs
 from smallerlm.core.secrets import SecretStore
 
 
@@ -97,13 +97,32 @@ class Driver(BaseComputeDriver):
                 output_path=str(out_dir),
             )
 
+        if bundle.env_name and bundle.env_name in get_all_env_specs():
+            if not self._env_mgr.ensure_installed(bundle.env_name, log_cb=log_cb):
+                return StageResult(
+                    stage_id=bundle.stage_id,
+                    stage_name=bundle.stage_name,
+                    adapter_name=bundle.adapter_name,
+                    provider_name=self.name,
+                    status="failed",
+                    elapsed_seconds=round(time.monotonic() - t0, 2),
+                    error_message=f"Failed to provision isolated environment '{bundle.env_name}'.",
+                )
+
         cmd = list(bundle.command)
-        if cmd and cmd[0] == "python":
-            py_path = self._env_mgr.python_executable(bundle.env_name)
-            if py_path.exists():
-                cmd[0] = str(py_path)
+        if cmd:
+            if cmd[0] == "python":
+                py_path = self._env_mgr.python_executable(bundle.env_name)
+                if py_path.exists():
+                    cmd[0] = str(py_path)
+            else:
+                cmd[0] = self._env_mgr.resolve_cli(bundle.env_name, cmd[0])
 
         env = os.environ.copy()
+        if bundle.env_name:
+            bdir = self._env_mgr.bin_dir(bundle.env_name)
+            if bdir.exists():
+                env["PATH"] = f"{bdir}{os.pathsep}{env.get('PATH', '')}"
         env.update(self._secrets.export_env_dict())
         timeout_sec = max(60, spec.timeout_minutes * 60)
 
@@ -162,6 +181,11 @@ class Driver(BaseComputeDriver):
                 error_message=str(exc),
             )
         finally:
+            if self._proc is not None and self._proc.stdout is not None:
+                try:
+                    self._proc.stdout.close()
+                except Exception:
+                    pass
             self._proc = None
 
     def cancel(self) -> None:

@@ -55,6 +55,11 @@ python -m unittest discover -s tests -v
 
 # Tier 1: Opt-in real integration test using ungated Qwen/Qwen3-0.6B
 $env:RUN_REAL_TESTS="1"; python -m unittest tests/test_integration_real.py -v
+
+# Tier 1: Opt-in real driver validation (all operation, compute, and serving drivers; no mocks)
+$env:RUN_REAL_DRIVERS="1"; python -m unittest tests/test_drivers_real.py -v
+# Optional flags: DRIVER_FILTER=pare,local,llama_server  RUN_GPU_DRIVERS=1  RUN_CLOUD_DRIVERS=1  REQUIRE_ALL_DRIVERS=1
+# Env provisioning: SMALLERLM_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu124  SMALLERLM_NO_AUTO_INSTALL=1
 ```
 
 ## Contributing

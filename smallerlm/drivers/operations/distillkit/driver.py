@@ -30,10 +30,25 @@ class Driver(BaseOperationDriver):
         }
         script = (
             "import json\n"
+            "import subprocess\n"
+            "import sys\n"
             "from pathlib import Path\n"
+            "import distillkit\n"
+            "from transformers import AutoModelForCausalLM, AutoTokenizer\n"
             "cfg = json.loads(Path('distillkit_config.json').read_text())\n"
             "print(f\"[DistillKit] Offline={cfg['offline_logit_capture']} | {cfg['teacher_model']} -> {cfg['student_model']}\")\n"
-            "Path(cfg['output_dir']).mkdir(parents=True, exist_ok=True)\n"
+            "out = Path(cfg['output_dir'])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "dk_yaml = (\n"
+            "    f\"teacher_model: {cfg['teacher_model']}\\n\"\n"
+            "    f\"student_model: {cfg['student_model']}\\n\"\n"
+            "    f\"output_dir: {out}\\n\"\n"
+            "    f\"max_steps: {cfg['max_steps']}\\n\"\n"
+            ")\n"
+            "Path('distillkit_run.yaml').write_text(dk_yaml, encoding='utf-8')\n"
+            "rc = subprocess.call([sys.executable, '-m', 'distillkit', 'distillkit_run.yaml'])\n"
+            "if rc != 0:\n"
+            "    raise RuntimeError(f'distillkit exited with code {rc}')\n"
         )
         return StageBundle(
             stage_id=stage_id,

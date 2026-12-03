@@ -28,9 +28,21 @@ class Driver(BaseOperationDriver):
         script = (
             "import json\n"
             "from pathlib import Path\n"
+            "from datasets import Dataset\n"
+            "from llmcompressor import oneshot\n"
+            "from llmcompressor.modifiers.quantization import QuantizationModifier\n"
+            "from transformers import AutoModelForCausalLM, AutoTokenizer\n"
             "cfg = json.loads(Path('llmcompressor_config.json').read_text())\n"
             "print(f\"[llm-compressor] Compressing {cfg['model_id']} with {cfg['scheme']}\")\n"
-            "Path(cfg['output_dir']).mkdir(parents=True, exist_ok=True)\n"
+            "out = Path(cfg['output_dir'])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "tok = AutoTokenizer.from_pretrained(cfg['model_id'])\n"
+            "model = AutoModelForCausalLM.from_pretrained(cfg['model_id'], device_map='auto', torch_dtype='auto')\n"
+            "calib_ds = Dataset.from_dict({'text': ['Explain small language models concisely.'] * cfg['num_calibration_samples']})\n"
+            "recipe = QuantizationModifier(targets='Linear', scheme=cfg['scheme'], ignore=['lm_head'])\n"
+            "oneshot(model=model, dataset=calib_ds, recipe=recipe, max_seq_length=256, num_calibration_samples=cfg['num_calibration_samples'])\n"
+            "model.save_pretrained(out)\n"
+            "tok.save_pretrained(out)\n"
         )
         return StageBundle(
             stage_id=stage_id,

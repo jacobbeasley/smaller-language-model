@@ -9,5 +9,9 @@
   "supports_safetensors": true,
   "supports_tool_calling": true,
   "default_port": 8000,
-  "cli_binary": "vllm"
+  "cli_binary": "vllm",
+  "env_name": "env_vllm",
+  "env_tier": "Tier 4: Serving Runtimes",
+  "env_packages": ["torch", "vllm"],
+  "probe_import": "vllm"
 }

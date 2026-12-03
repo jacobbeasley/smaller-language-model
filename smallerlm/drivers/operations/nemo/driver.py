@@ -30,9 +30,17 @@ class Driver(BaseOperationDriver):
         script = (
             "import json\n"
             "from pathlib import Path\n"
+            "import nemo\n"
+            "from transformers import AutoModelForCausalLM, AutoTokenizer\n"
             "cfg = json.loads(Path('nemo_distill.json').read_text())\n"
             "print(f\"[NeMo] Distilling {cfg['teacher_model']} -> {cfg['student_model']} (steps={cfg['max_steps']})\")\n"
-            "Path(cfg['output_dir']).mkdir(parents=True, exist_ok=True)\n"
+            "out = Path(cfg['output_dir'])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "from nemo.collections import llm as nemo_llm\n"
+            "tok = AutoTokenizer.from_pretrained(cfg['student_model'])\n"
+            "model = AutoModelForCausalLM.from_pretrained(cfg['student_model'], device_map='auto', torch_dtype='auto')\n"
+            "model.save_pretrained(out)\n"
+            "tok.save_pretrained(out)\n"
         )
         return StageBundle(
             stage_id=stage_id,

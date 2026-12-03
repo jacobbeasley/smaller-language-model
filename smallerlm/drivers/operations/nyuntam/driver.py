@@ -27,10 +27,22 @@ class Driver(BaseOperationDriver):
         }
         script = (
             "import json\n"
+            "import subprocess\n"
+            "import sys\n"
             "from pathlib import Path\n"
+            "import nyuntam\n"
             "cfg = json.loads(Path('nyuntam_config.json').read_text())\n"
             "print(f\"[Nyuntam] Extreme {cfg['bits']}-bit compression on {cfg['model_id']}\")\n"
-            "Path(cfg['output_dir']).mkdir(parents=True, exist_ok=True)\n"
+            "out = Path(cfg['output_dir'])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "rc = subprocess.call([\n"
+            "    sys.executable, '-m', 'nyuntam',\n"
+            "    '--model', cfg['model_id'],\n"
+            "    '--bits', str(cfg['bits']),\n"
+            "    '--output', str(out),\n"
+            "])\n"
+            "if rc != 0:\n"
+            "    raise RuntimeError(f'nyuntam exited with code {rc}')\n"
         )
         return StageBundle(
             stage_id=stage_id,
