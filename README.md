@@ -1,6 +1,6 @@
 # SmallerLanguageModel (`smallerlm`)
 
-**By Jacob Beasley** — Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting, and Testing Custom LLMs.
+Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting, and Testing Custom LLMs.
 
 ![SmallerLanguageModel — Step 1: Goal](docs/screenshot.png)
 
