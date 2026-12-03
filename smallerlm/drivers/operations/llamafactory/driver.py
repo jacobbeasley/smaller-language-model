@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any, Dict
 
 from smallerlm.config.schema import ProjectConfig, StageBundle
@@ -20,13 +22,29 @@ class Driver(BaseOperationDriver):
     ) -> StageBundle:
         max_steps = 5 if smoke_test else -1
         epochs = 1 if smoke_test else preset_cfg.get("epochs", 2)
+        ds_file = str(Path(project.dataset_path).resolve()) if project.dataset_path else "train.jsonl"
+        dataset_info = {
+            "smallerlm_train": {
+                "file_name": ds_file,
+                "formatting": "sharegpt",
+                "columns": {"messages": "messages"},
+                "tags": {
+                    "role_tag": "role",
+                    "content_tag": "content",
+                    "user_tag": "user",
+                    "assistant_tag": "assistant",
+                    "system_tag": "system",
+                },
+            }
+        }
         yaml_cfg = (
             f"model_name_or_path: {input_model}\n"
             "stage: sft\n"
             "do_train: true\n"
             "finetuning_type: lora\n"
             f"lora_rank: {preset_cfg.get('lora_r', 32)}\n"
-            f"dataset_dir: {project.dataset_path or '.'}\n"
+            "dataset: smallerlm_train\n"
+            "dataset_dir: .\n"
             "template: qwen3\n"
             f"cutoff_len: {preset_cfg.get('max_seq_len', 4096)}\n"
             f"output_dir: {output_dir}\n"
@@ -40,9 +58,12 @@ class Driver(BaseOperationDriver):
             adapter_name=self.name,
             env_name=self.env_name,
             command=["llamafactory-cli", "train", "llamafactory_train.yaml"],
-            files={"llamafactory_train.yaml": yaml_cfg},
+            files={
+                "llamafactory_train.yaml": yaml_cfg,
+                "dataset_info.json": json.dumps(dataset_info, indent=2),
+            },
             input_model=input_model,
             output_dir=output_dir,
             requires_gpu=True,
-            estimated_minutes=2 if smoke_test else 30,
+            estimated_minutes=3 if smoke_test else 30,
         )

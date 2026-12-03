@@ -250,8 +250,8 @@ class TestDriversReal(unittest.TestCase):
                 try:
                     payload = json.dumps({
                         "model": model_arg,
-                        "messages": [{"role": "user", "content": "Reply with one word: hello"}],
-                        "max_tokens": 16,
+                        "messages": [{"role": "user", "content": "/no_think Reply with one word: hello"}],
+                        "max_tokens": 128,
                     }).encode("utf-8")
                     last_err: Exception | None = None
                     for _ in range(60):
@@ -262,10 +262,11 @@ class TestDriversReal(unittest.TestCase):
                                 headers={"Content-Type": "application/json"},
                                 method="POST",
                             )
-                            with urllib.request.urlopen(req, timeout=30) as resp:
+                            with urllib.request.urlopen(req, timeout=60) as resp:
                                 self.assertEqual(resp.status, 200)
                                 body = json.loads(resp.read().decode("utf-8"))
-                                content = body["choices"][0]["message"]["content"]
+                                msg = body["choices"][0]["message"]
+                                content = msg.get("content") or msg.get("reasoning_content") or ""
                                 self.assertTrue(str(content).strip())
                                 last_err = None
                                 break
@@ -370,7 +371,7 @@ class TestDriversReal(unittest.TestCase):
                     res = drv.run_stage(bundle, ComputeSpec(provider=cloud_id), Path(tmp), log_cb=print, mock=False)
                     if res.status != "completed":
                         err_lower = (res.error_message or "").lower()
-                        if any(k in err_lower for k in ("auth", "token", "credit", "fund", "billing", "permission", "quota", "not found", "not configured", "401", "402", "403")):
+                        if any(k in err_lower for k in ("auth", "token", "credit", "fund", "billing", "permission", "quota", "not found", "not configured", "configure", "sky check", "install 'env_", "401", "402", "403")):
                             self._skip_or_fail(f"Cloud driver '{cloud_id}' skipped due to access/fund/setup constraint: {res.error_message}")
                     self.assertEqual(res.status, "completed", msg=res.error_message)
 

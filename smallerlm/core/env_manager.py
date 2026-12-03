@@ -185,12 +185,13 @@ class EnvManager:
 
         py = str(self.python_executable(env_name))
         remaining_packages = list(spec.packages)
+        cuda_url = detect_cuda_index_url() if self._needs_torch(spec) else None
         if self._needs_torch(spec):
-            cuda_url = detect_cuda_index_url()
+            torch_pkgs = ["torch", "torchvision", "torchaudio"]
             torch_cmd = (
-                ["uv", "pip", "install", "--python", py, "torch"]
+                ["uv", "pip", "install", "--python", py, *torch_pkgs]
                 if use_uv
-                else [py, "-m", "pip", "install", "torch"]
+                else [py, "-m", "pip", "install", *torch_pkgs]
             )
             if cuda_url:
                 log(f"[{env_name}] Installing CUDA PyTorch from {cuda_url}...")
@@ -200,15 +201,18 @@ class EnvManager:
             if not self._run_logged(torch_cmd, log):
                 log(f"[{env_name}] PyTorch install failed.")
                 return False
-            remaining_packages = [p for p in remaining_packages if p != "torch"]
+            remaining_packages = [p for p in remaining_packages if p not in {"torch", "torchvision", "torchaudio"}]
 
         if remaining_packages:
             log(f"[{env_name}] Installing packages: {', '.join(remaining_packages)}")
-            cmd_pip = (
-                ["uv", "pip", "install", "--python", py, *remaining_packages]
-                if use_uv
-                else [py, "-m", "pip", "install", *remaining_packages]
-            )
+            if use_uv:
+                cmd_pip = ["uv", "pip", "install", "--python", py, *remaining_packages]
+                if cuda_url:
+                    cmd_pip.extend(["--extra-index-url", cuda_url, "--index-strategy", "unsafe-best-match"])
+            else:
+                cmd_pip = [py, "-m", "pip", "install", *remaining_packages]
+                if cuda_url:
+                    cmd_pip.extend(["--extra-index-url", cuda_url])
             if not self._run_logged(cmd_pip, log):
                 log(f"[{env_name}] Package install failed.")
                 return False
@@ -242,47 +246,33 @@ class EnvManager:
         found = shutil.which(binary_name)
         return found or binary_name
 
-    def _download_llama_server(self, log: Callable[[str], None]) -> Optional[str]:
-        """Download portable llama.cpp release archive containing llama-server into ~/.smallerlm/bin/."""
-        system = platform.system()
-        machine = platform.machine().lower()
-        has_cuda = detect_cuda_index_url() is not None
-        log("[llama-server] Fetching latest llama.cpp release metadata from GitHub...")
-        req = urllib.request.Request(
-            "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest",
-            headers={"User-Agent": "smallerlm"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            release = json.loads(resp.read().decode("utf-8"))
-        assets = release.get("assets", [])
+    @staticmethod
+    def _http_get_bytes(url: str, timeout: int = 120) -> bytes:
+        curl_bin = shutil.which("curl.exe") or shutil.which("curl")
+        if curl_bin:
+            proc = subprocess.run(
+                [curl_bin, "-fsSL", "-H", "User-Agent: smallerlm", url],
+                capture_output=True,
+                timeout=timeout,
+            )
+            if proc.returncode == 0:
+                return proc.stdout
+        req = urllib.request.Request(url, headers={"User-Agent": "smallerlm"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
 
-        patterns: List[str] = []
-        if system == "Windows":
-            if has_cuda:
-                patterns.extend(["win-cuda-12.4-x64.zip", "win-cuda-cu12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip"])
-            patterns.extend(["win-cpu-x64.zip", "win-avx2-x64.zip"])
-        elif system == "Darwin":
-            patterns.append("macos-arm64.tar.gz" if "arm" in machine or "aarch64" in machine else "macos-x64.tar.gz")
+    def _download_and_extract(self, asset: Dict[str, object], log: Callable[[str], None]) -> None:
+        archive_path = self.bin_root / str(asset["name"])
+        log(f"[llama-server] Downloading {asset['name']}...")
+        curl_bin = shutil.which("curl.exe") or shutil.which("curl")
+        if curl_bin:
+            subprocess.run(
+                [curl_bin, "-fsSL", "-H", "User-Agent: smallerlm", "-o", str(archive_path), str(asset["browser_download_url"])],
+                check=True,
+                timeout=300,
+            )
         else:
-            patterns.append("ubuntu-x64.tar.gz")
-
-        chosen = None
-        for pat in patterns:
-            for asset in assets:
-                name = str(asset.get("name", ""))
-                if pat in name and "cudart-llama-bin" not in name:
-                    chosen = asset
-                    break
-            if chosen:
-                break
-        if not chosen:
-            log("[llama-server] Could not find a matching prebuilt llama.cpp release asset.")
-            return None
-
-        archive_path = self.bin_root / str(chosen["name"])
-        log(f"[llama-server] Downloading {chosen['name']}...")
-        with urllib.request.urlopen(str(chosen["browser_download_url"]), timeout=300) as dl:
-            archive_path.write_bytes(dl.read())
+            archive_path.write_bytes(self._http_get_bytes(str(asset["browser_download_url"]), timeout=300))
 
         if archive_path.suffix == ".zip":
             with zipfile.ZipFile(archive_path, "r") as zf:
@@ -291,6 +281,54 @@ class EnvManager:
             with tarfile.open(archive_path, "r:gz") as tf:
                 tf.extractall(self.bin_root)
         archive_path.unlink(missing_ok=True)
+
+    def _download_llama_server(self, log: Callable[[str], None]) -> Optional[str]:
+        """Download portable llama.cpp release archive containing llama-server into ~/.smallerlm/bin/."""
+        system = platform.system()
+        machine = platform.machine().lower()
+        has_cuda = detect_cuda_index_url() is not None
+        log("[llama-server] Fetching recent llama.cpp releases from GitHub...")
+        releases = json.loads(
+            self._http_get_bytes("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", timeout=30).decode("utf-8")
+        )
+        if isinstance(releases, dict):
+            releases = [releases]
+
+        patterns: List[str] = []
+        if system == "Windows":
+            if has_cuda:
+                patterns.extend(["bin-win-cuda-12.4-x64.zip", "bin-win-cuda-cu12.4-x64.zip"])
+            patterns.extend(["bin-win-cpu-x64.zip", "bin-win-avx2-x64.zip"])
+        elif system == "Darwin":
+            patterns.append("bin-macos-arm64.tar.gz" if "arm" in machine or "aarch64" in machine else "bin-macos-x64.tar.gz")
+        else:
+            patterns.append("bin-ubuntu-x64.tar.gz")
+
+        chosen = None
+        chosen_release_assets: List[Dict[str, object]] = []
+        for rel in releases:
+            assets = rel.get("assets", [])
+            for pat in patterns:
+                for asset in assets:
+                    name = str(asset.get("name", ""))
+                    if pat in name and "cudart-llama-bin" not in name:
+                        chosen = asset
+                        chosen_release_assets = assets
+                        break
+                if chosen:
+                    break
+            if chosen:
+                break
+        if not chosen:
+            log("[llama-server] Could not find a matching prebuilt llama.cpp release asset.")
+            return None
+
+        self._download_and_extract(chosen, log)
+        if system == "Windows" and "cuda-12.4" in str(chosen.get("name", "")):
+            for asset in chosen_release_assets:
+                if "cudart-llama-bin-win-cuda-12.4-x64.zip" in str(asset.get("name", "")):
+                    self._download_and_extract(asset, log)
+                    break
 
         # Flatten nested bin/ directory if extracted inside a subfolder
         for exe_name in ("llama-server", "llama-server.exe"):

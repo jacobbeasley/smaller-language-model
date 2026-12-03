@@ -50,9 +50,8 @@ class Driver(BaseServingDriver):
             env["OLLAMA_HOST"] = f"127.0.0.1:{p}"
             self._proc = subprocess.Popen(
                 [bin_path, "serve"],
-                stdout=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
                 stderr=subprocess.STDOUT,
-                text=True,
                 env=env,
             )
             for _ in range(30):

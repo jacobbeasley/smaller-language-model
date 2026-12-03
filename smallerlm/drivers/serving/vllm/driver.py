@@ -34,9 +34,8 @@ class Driver(BaseServingDriver):
         p = port or self.manifest.default_port
         self._proc = subprocess.Popen(
             [bin_path, "serve", model_path_or_id, "--port", str(p), "--enable-auto-tool-choice"],
-            stdout=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.STDOUT,
-            text=True,
         )
         return f"http://127.0.0.1:{p}/v1"
 

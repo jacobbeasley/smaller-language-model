@@ -40,9 +40,8 @@ class Driver(BaseServingDriver):
         cmd.extend(["--port", str(p), "-c", str(ctx_size), "--jinja"])
         self._proc = subprocess.Popen(
             cmd,
-            stdout=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
             stderr=subprocess.STDOUT,
-            text=True,
         )
         return f"http://127.0.0.1:{p}/v1"
 
