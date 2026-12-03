@@ -52,3 +52,8 @@ python -m unittest discover -s tests -v
 # Tier 1: Opt-in real integration test using ungated Qwen/Qwen3-0.6B
 $env:RUN_REAL_TESTS="1"; python -m unittest tests/test_integration_real.py -v
 ```
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
+
