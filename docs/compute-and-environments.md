@@ -47,3 +47,9 @@ API keys and cloud tokens are stored locally in `~/.smallerlm/secrets.json` (wit
 ![Environments Manager](images/environments.png)
 
 All heavy packages are isolated under `~/.smallerlm/envs/<env_name>/` (using `uv` when available, falling back to `python -m venv` + `pip`) so the host desktop app stays 100% dependency-free. Click **Install / Repair** next to any environment (`env_datagen`, `env_cloud_*`, or `env_<toolkit>`) to provision it on demand.
+
+---
+
+## Remote Daemons (Multi-Computer Orchestration)
+
+You can also run `smallerlm --daemon` on other machines on your LAN or cluster and register them under **System -> Daemon & API** as `remote_daemon` destination runners (with optional API key authentication). See [Daemon Mode, Remote Runners & MCP API](daemon-and-mcp-api.md) for setup details.

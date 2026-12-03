@@ -36,6 +36,7 @@ SIDEBAR_SECTIONS: Tuple[Tuple[str, Tuple[Tuple[str, str], ...]], ...] = (
         "SYSTEM",
         (
             ("cloud", "Cloud Accounts"),
+            ("daemon", "Daemon & API"),
             ("envs", "Environments"),
             ("launcher", "Tool Launcher"),
         ),
@@ -255,6 +256,7 @@ class AppShell:
             "mcp": ("smallerlm.ui.view_mcp", "MCPView", "MCP Tools", "Milestone 4"),
             "models_hf": ("smallerlm.ui.view_models_hf", "ModelsHFView", "My Models & Hugging Face", "Milestone 3"),
             "cloud": ("smallerlm.ui.view_cloud", "CloudAccountsView", "Cloud Accounts & API Keys", "Milestone 2/3"),
+            "daemon": ("smallerlm.ui.view_daemon", "DaemonView", "Daemon, MCP API & Remote Runners", "Daemon"),
             "envs": ("smallerlm.ui.view_envs", "EnvironmentsView", "Environments", "Milestone 3"),
             "launcher": ("smallerlm.ui.view_launcher", "LauncherView", "Tool Launcher", "Milestone 5"),
         }

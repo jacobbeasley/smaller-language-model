@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Dict
 
+from smallerlm.core.daemon.registry import RemoteDaemonStore
 from smallerlm.core.drivers import COMPUTE_FACTORY
 from smallerlm.core.router import build_pipeline_plan, get_adapter_registry
 from smallerlm.core.runner import PipelineRunner
@@ -32,6 +33,7 @@ class StepReviewView(tk.Frame):
         self.compute_mode_var = tk.StringVar(value=state.project.compute_mode)
         self.cloud_provider_var = tk.StringVar(value=state.project.compute_spec.provider)
         self.gpu_tier_var = tk.StringVar(value=state.project.compute_spec.gpu_tier)
+        self.daemon_id_var = tk.StringVar(value=state.project.compute_spec.daemon_id)
         self.timeout_var = tk.IntVar(value=state.project.compute_spec.timeout_minutes)
         self.smoke_var = tk.BooleanVar(value=state.project.compute_spec.smoke_test)
         self._engines_open = False
@@ -92,7 +94,7 @@ class StepReviewView(tk.Frame):
 
         crow = tk.Frame(c_card, bg=c_card["bg"])
         crow.pack(fill="x", pady=(6, 6))
-        for val, lbl in (("auto", "Auto (Smart)"), ("local", "My Computer"), ("cloud", "Cloud GPU"), ("hybrid", "Hybrid (CPU Local + Cloud GPU)")):
+        for val, lbl in (("auto", "Auto (Smart)"), ("local", "My Computer"), ("remote_daemon", "Remote Daemon"), ("cloud", "Cloud GPU"), ("hybrid", "Hybrid (CPU Local + Cloud GPU)")):
             tk.Radiobutton(
                 crow,
                 text=lbl,
@@ -125,10 +127,22 @@ class StepReviewView(tk.Frame):
             textvariable=self.gpu_tier_var,
             values=["starter", "pro", "powerhouse"],
             state="readonly",
-            width=14,
+            width=12,
         )
         self.tier_combo.pack(side="left", padx=(6, 16))
         self.tier_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+
+        self.daemon_lbl = tk.Label(trow, text="Target Daemon:", bg=c_card["bg"], fg=PALETTE["text_muted"])
+        self.daemon_lbl.pack(side="left")
+        self.daemon_combo = ttk.Combobox(
+            trow,
+            textvariable=self.daemon_id_var,
+            values=[n.id for n in RemoteDaemonStore().list_nodes()],
+            state="readonly",
+            width=16,
+        )
+        self.daemon_combo.pack(side="left", padx=(6, 0))
+        self.daemon_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
 
         # Guardrails
         grow = tk.Frame(c_card, bg=c_card["bg"])
@@ -192,12 +206,16 @@ class StepReviewView(tk.Frame):
     def _sync_to_state(self) -> None:
         mode = self.compute_mode_var.get()
         is_cloud = mode in ("cloud", "hybrid")
+        is_remote = mode == "remote_daemon" or self.cloud_provider_var.get() == "remote_daemon"
         combo_state = "readonly" if is_cloud else "disabled"
         self.prov_combo.configure(state=combo_state)
         self.tier_combo.configure(state=combo_state)
+        node_ids = [n.id for n in RemoteDaemonStore().list_nodes()]
+        self.daemon_combo.configure(values=node_ids, state="readonly" if is_remote else "disabled")
         spec = self.state.project.compute_spec
-        spec.provider = self.cloud_provider_var.get()
+        spec.provider = "remote_daemon" if mode == "remote_daemon" else self.cloud_provider_var.get()
         spec.gpu_tier = self.gpu_tier_var.get()
+        spec.daemon_id = self.daemon_id_var.get()
         spec.timeout_minutes = int(self.timeout_var.get() or 60)
         spec.smoke_test = bool(self.smoke_var.get())
         overrides = {k: cb.get() for k, cb in self._engine_combos.items() if cb.get()}

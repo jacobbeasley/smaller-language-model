@@ -53,7 +53,7 @@ class TestDriverConformance(unittest.TestCase):
     def test_compute_drivers_discovery_and_conformance(self) -> None:
         manifests = COMPUTE_FACTORY.manifests(include_mock=False)
         ids = {m.id for m in manifests}
-        self.assertEqual(ids, {"local", "hf_jobs", "modal", "runpod", "skypilot", "ssh"})
+        self.assertEqual(ids, {"local", "hf_jobs", "modal", "runpod", "skypilot", "ssh", "remote_daemon"})
         self.assertNotIn("_mock", ids)
 
         for m in COMPUTE_FACTORY.manifests(include_mock=True):

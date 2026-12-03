@@ -1,0 +1,13 @@
+{
+  "id": "remote_daemon",
+  "display_name": "Remote Daemon (LAN / Cluster)",
+  "category": "compute",
+  "description": "Dispatch stages to a remote smallerlm --daemon runner over HTTP/REST with optional API key auth.",
+  "driver_class": "Driver",
+  "priority": 50,
+  "gpu_tiers": {
+    "starter": { "gpu": "Remote Node", "hourly_usd": 0.0 },
+    "pro": { "gpu": "Remote Node", "hourly_usd": 0.0 },
+    "powerhouse": { "gpu": "Remote Multi-GPU Node", "hourly_usd": 0.0 }
+  }
+}

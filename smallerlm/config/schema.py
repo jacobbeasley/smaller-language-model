@@ -99,6 +99,8 @@ class ComputeSpec:
     ssh_user: str = ""
     ssh_port: int = 22
     ssh_workdir: str = "~/smallerlm_runs"
+    daemon_id: str = ""
+    daemon_url: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -216,6 +218,7 @@ class ProjectConfig:
     compute_mode: str = "auto"  # local | cloud | hybrid | auto
     compute_spec: ComputeSpec = field(default_factory=ComputeSpec)
     engine_overrides: Dict[str, str] = field(default_factory=dict)
+    stage_compute_overrides: Dict[str, str] = field(default_factory=dict)
     dataset_recipe: Optional[DatasetRecipeConfig] = None
     stage_results: List[StageResult] = field(default_factory=list)
     eval_report: Optional[EvalReport] = None
@@ -236,6 +239,7 @@ class ProjectConfig:
             "compute_mode": self.compute_mode,
             "compute_spec": self.compute_spec.to_dict(),
             "engine_overrides": dict(self.engine_overrides),
+            "stage_compute_overrides": dict(self.stage_compute_overrides),
             "dataset_recipe": self.dataset_recipe.to_dict() if self.dataset_recipe else None,
             "stage_results": [r.to_dict() for r in self.stage_results],
             "eval_report": self.eval_report.to_dict() if self.eval_report else None,
@@ -264,6 +268,7 @@ class ProjectConfig:
             compute_mode=data.get("compute_mode", "auto"),
             compute_spec=cs,
             engine_overrides=dict(data.get("engine_overrides") or {}),
+            stage_compute_overrides=dict(data.get("stage_compute_overrides") or {}),
             dataset_recipe=dr,
             stage_results=sr,
             eval_report=er,

@@ -137,24 +137,34 @@ def build_pipeline_plan(
         )
 
         spec = ComputeSpec.from_dict(project.compute_spec.to_dict())
-        mode = project.compute_mode
-        if mode == "local":
-            spec.provider = "local"
-        elif mode == "cloud":
-            if spec.provider == "local":
-                spec.provider = "hf_jobs" if "hf_jobs" in providers_reg else "local"
-        elif mode in ("hybrid", "auto"):
-            if not bundle.requires_gpu and hw.ram_gb >= 64.0:
+        stage_ov = project.stage_compute_overrides.get(f"stage_{idx}") or project.stage_compute_overrides.get(stage_id)
+        if stage_ov:
+            if stage_ov.startswith("remote_daemon:"):
+                spec.provider = "remote_daemon"
+                spec.daemon_id = stage_ov.split(":", 1)[1].strip()
+            else:
+                spec.provider = stage_ov
+        else:
+            mode = project.compute_mode
+            if mode == "local":
                 spec.provider = "local"
-            elif bundle.requires_gpu and hw.total_vram_gb >= 12.0 and project.goal_id == "teach_data":
-                spec.provider = "local"
-            elif spec.provider == "local" and bundle.requires_gpu and hw.total_vram_gb < 12.0:
-                spec.provider = "hf_jobs" if "hf_jobs" in providers_reg else "local"
+            elif mode == "remote_daemon":
+                spec.provider = "remote_daemon"
+            elif mode == "cloud":
                 if spec.provider == "local":
-                    warnings.append(
-                        f"Local GPU VRAM ({hw.total_vram_gb} GB) is below 12 GB; "
-                        "cloud GPU (HF Jobs / Modal) recommended for GPU stages."
-                    )
+                    spec.provider = "hf_jobs" if "hf_jobs" in providers_reg else "local"
+            elif mode in ("hybrid", "auto"):
+                if not bundle.requires_gpu and hw.ram_gb >= 64.0:
+                    spec.provider = "local"
+                elif bundle.requires_gpu and hw.total_vram_gb >= 12.0 and project.goal_id == "teach_data":
+                    spec.provider = "local"
+                elif spec.provider == "local" and bundle.requires_gpu and hw.total_vram_gb < 12.0:
+                    spec.provider = "hf_jobs" if "hf_jobs" in providers_reg else "local"
+                    if spec.provider == "local":
+                        warnings.append(
+                            f"Local GPU VRAM ({hw.total_vram_gb} GB) is below 12 GB; "
+                            "cloud GPU (HF Jobs / Modal) recommended for GPU stages."
+                        )
 
         provider = providers_reg.get(spec.provider) or providers_reg["local"]
         cost = provider.estimate_cost(bundle, spec)
