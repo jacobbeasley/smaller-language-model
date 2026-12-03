@@ -53,6 +53,20 @@ python -m unittest discover -s tests -v
 $env:RUN_REAL_TESTS="1"; python -m unittest tests/test_integration_real.py -v
 ```
 
+## Contributing
+
+Contributions are welcome! To contribute:
+
+1. **Fork & Branch**: Fork the repository and create a feature branch (`git checkout -b feat/my-change`).
+2. **Keep the Host Dependency-Free**: Any code in `smallerlm/` outside isolated driver subprocesses must use **Python 3.10+ standard library only** (enforced automatically by `tests/test_mock_pipeline.py`).
+3. **Adding Drivers**: If you are adding a new ML operation, compute backend, or model serving runtime, copy `smallerlm/drivers/_template/` into its own folder and follow [CONTRIBUTING_DRIVERS.md](CONTRIBUTING_DRIVERS.md).
+4. **Test Locally**: Run the offline test suite and launch `--mock` mode before opening a PR:
+   ```powershell
+   python -m unittest discover -s tests -v
+   python main.py --mock
+   ```
+5. **Open a Pull Request**: Describe your changes clearly and include test output. All contributions are licensed under the [Apache License 2.0](LICENSE).
+
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
