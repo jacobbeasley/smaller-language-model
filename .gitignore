@@ -35,6 +35,18 @@ project.smallerlm.json
 draft.jsonl
 mcp.json
 
+# Environment, key/certificate & log files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.log
+
 # OS temp files
 .DS_Store
 Thumbs.db
