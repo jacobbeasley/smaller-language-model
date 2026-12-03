@@ -1,0 +1,17 @@
+{
+  "id": "_mock",
+  "display_name": "Mock Operation Driver",
+  "category": "operations",
+  "description": "Deterministic mock operation driver for app-level tests.",
+  "driver_class": "Driver",
+  "priority": 999,
+  "stage_order": 0,
+  "mock_only": true,
+  "operations": ["prune", "distill", "sft", "quantize"],
+  "supported_goals": [],
+  "requires_dense_arch": false,
+  "requires_gpu": false,
+  "env_name": "env_mock",
+  "env_tier": "Mock",
+  "env_packages": []
+}

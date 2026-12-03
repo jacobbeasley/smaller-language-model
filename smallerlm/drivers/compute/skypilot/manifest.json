@@ -1,0 +1,25 @@
+{
+  "id": "skypilot",
+  "display_name": "SkyPilot (Multi-Cloud)",
+  "category": "compute",
+  "description": "AWS, GCP, Lambda, Kubernetes spot recovery & autostop.",
+  "driver_class": "Driver",
+  "priority": 50,
+  "env_name": "env_cloud_skypilot",
+  "env_tier": "Tier 3: Cloud & Hub CLIs",
+  "env_packages": ["skypilot[aws,gcp,lambda,kubernetes]"],
+  "cli_binary": "sky",
+  "probe_import": "sky",
+  "auth_env_vars": [
+    {
+      "env_key": "SKYPILOT_CONFIG",
+      "label": "SkyPilot (Multi-Cloud)",
+      "description": "AWS, GCP, Lambda, Kubernetes spot recovery"
+    }
+  ],
+  "gpu_tiers": {
+    "starter": { "accelerators": "A10G:1", "hourly_usd": 1.00 },
+    "pro": { "accelerators": "A100-80GB:1", "hourly_usd": 2.40 },
+    "powerhouse": { "accelerators": "H100:4", "hourly_usd": 12.50 }
+  }
+}

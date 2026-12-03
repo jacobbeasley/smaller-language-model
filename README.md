@@ -1,0 +1,54 @@
+# SmallerLanguageModel (`smallerlm`)
+
+**By Jacob Beasley** — Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting, and Testing Custom LLMs.
+
+![SmallerLanguageModel — Step 1: Goal](docs/screenshot.png)
+
+## Features
+
+- **Zero-Dependency Host GUI**: Runs on Python 3.10+ standard library only (`tkinter` / `ttk` with HiDPI scaling) — no PyTorch, CUDA, LiteLLM, or cloud SDKs required on the host.
+- **Recommended Starter Model**: Pre-configured with **`Qwen/Qwen3-4B`** (Apache 2.0, ungated, dense Transformer, `/think` & `/no_think` modes, native MCP tool calling) plus **`Qwen/Qwen3-0.6B`** for fast integration tests and curated 4B alternatives (`Qwen/Qwen3.5-4B`, `google/gemma-4-e4b`, `microsoft/Phi-4-mini-instruct`).
+- **Synthetic Dataset Studio**: 4 plain-English dataset recipes via isolated `LiteLLM`, local regex PII scrubber, `.txt`/`.md`/`.csv`/`.docx`/`.pdf` chunking, Hard USD Budget Cap with `draft.jsonl` checkpointing, and 90/10 Train/Val split.
+- **9 ML Operation Drivers & 6 Compute Backends**: Folder-per-driver plugin architecture (`smallerlm/drivers/`) covering PARE, NVIDIA NeMo, NVIDIA ModelOpt, Unsloth, LLaMA-Factory, Arcee DistillKit, vLLM `llm-compressor`, HF AutoTrain, and Nyuntam—runnable Locally or on Hugging Face Jobs, Modal, RunPod, SkyPilot, and Custom SSH.
+- **Local Playground, GGUF/Ollama & MCP Tools**: 1-click GGUF & Ollama export, Before vs. After Evaluation Scorecard, pure-Python JSON-RPC 2.0 MCP client, and a built-in zero-dependency Web Search MCP server (`web_search`, `fetch_webpage`).
+- **Secret-Free Recipes**: Export and share `.smallerlm.json` recipes with automatic secret/key stripping.
+
+![SmallerLanguageModel — Step 2: Model & Data](docs/screenshot_step2.png)
+
+## Quick Start
+
+```powershell
+# Launch in simulation mode (zero downloads, mocked hardware & builds)
+python main.py --mock
+```
+
+Or install as a CLI command via `pipx` / `uv`:
+
+```powershell
+uv tool install .
+smallerlm --mock
+```
+
+## Extending with New Drivers
+
+Every ML operation, compute backend, and model serving runtime lives in its own self-contained folder under `smallerlm/drivers/{operations,compute,serving}/<driver_id>/` with a `manifest.json`, `driver.py`, and `test_driver.py`. See [CONTRIBUTING_DRIVERS.md](CONTRIBUTING_DRIVERS.md) for details.
+
+## Documentation
+
+Full guides with screenshots are available in the **[docs/](docs/README.md)** folder:
+- [Getting Started](docs/getting-started.md) — Installation, CLI flags, UI tour, and 5-minute walkthrough
+- [Models, Goals & Routing](docs/models-and-routing.md) — `Qwen/Qwen3-4B`, `Qwen/Qwen3-0.6B`, 4 Goals, 9 ML Drivers, Quality Presets
+- [Dataset Studio](docs/dataset-studio.md) — 4 LiteLLM recipes, Local PII Scrubber, Budget Cap, 90/10 split
+- [Compute & Environments](docs/compute-and-environments.md) — Local, HF Jobs, Modal, RunPod, SkyPilot, SSH, `secrets.json`, isolated venvs
+- [Playground, Eval & MCP Tools](docs/playground-eval-mcp.md) — GGUF/Ollama export, Qwen3 `/think` mode, Eval Scorecard, Built-in Web Search MCP
+- [Recipes, HF Hub & Custom Drivers](docs/recipes-hf-and-drivers.md) — `.smallerlm.json` recipes, HF Model Cards, Web UI Launcher, driver plugins
+
+## Running Tests
+
+```powershell
+# Tier 0: Fast offline unit, conformance, and --mock end-to-end suite
+python -m unittest discover -s tests -v
+
+# Tier 1: Opt-in real integration test using ungated Qwen/Qwen3-0.6B
+$env:RUN_REAL_TESTS="1"; python -m unittest tests/test_integration_real.py -v
+```

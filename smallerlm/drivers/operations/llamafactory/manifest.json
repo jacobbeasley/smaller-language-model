@@ -1,0 +1,18 @@
+{
+  "id": "llamafactory",
+  "display_name": "LLaMA-Factory",
+  "category": "operations",
+  "description": "LLaMA-Factory multi-GPU SFT/DPO + LlamaBoard UI.",
+  "driver_class": "Driver",
+  "priority": 20,
+  "stage_order": 1,
+  "operations": ["sft", "dpo"],
+  "supported_goals": ["teach_data"],
+  "requires_dense_arch": false,
+  "requires_gpu": true,
+  "env_name": "env_llamafactory",
+  "env_tier": "Tier 5: ML Toolkits",
+  "env_packages": ["llamafactory", "bitsandbytes", "peft", "trl"],
+  "cli_binary": "llamafactory-cli",
+  "probe_import": "llamafactory"
+}

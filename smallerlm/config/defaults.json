@@ -1,0 +1,244 @@
+{
+  "app": {
+    "name": "SmallerLanguageModel",
+    "package": "smallerlm",
+    "version": "0.1.0",
+    "creator_name": "Jacob Beasley",
+    "creator_url": "https://github.com/jacobbeasley",
+    "min_width": 1140,
+    "min_height": 760
+  },
+  "default_model_id": "Qwen/Qwen3-4B",
+  "ci_test_model_id": "Qwen/Qwen3-0.6B",
+  "models": [
+    {
+      "id": "Qwen/Qwen3-4B",
+      "label": "Qwen/Qwen3-4B (Recommended Starter)",
+      "gguf_repo": "Qwen/Qwen3-4B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.5,
+      "tier": "recommended_default",
+      "description": "Pure 4.0B dense Transformer (36 layers, GQA) with /think & /no_think modes and native MCP/function calling. Works across all 9 ML toolkits."
+    },
+    {
+      "id": "Qwen/Qwen3-0.6B",
+      "label": "Qwen/Qwen3-0.6B (Fast Integration Test)",
+      "gguf_repo": "Qwen/Qwen3-0.6B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 0.6,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 32768,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 4,
+      "gguf_size_gb": 0.5,
+      "tier": "ci_integration",
+      "description": "Ultra-fast 0.6B dense Qwen3 architecture for CPU/cheap-GPU integration tests, pruning, SFT, GGUF export, and MCP tool calling."
+    },
+    {
+      "id": "Qwen/Qwen3.5-4B",
+      "label": "Qwen/Qwen3.5-4B (Hybrid Multimodal)",
+      "gguf_repo": "Qwen/Qwen3.5-4B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "hybrid_multimodal",
+      "native_context": 32768,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 14,
+      "gguf_size_gb": 2.8,
+      "tier": "starter_alternative",
+      "description": "Next-gen multimodal hybrid architecture (Gated DeltaNet + Vision). Great for Unsloth, vLLM, and llama.cpp."
+    },
+    {
+      "id": "google/gemma-4-e4b",
+      "label": "google/gemma-4-e4b (Edge Function Calling)",
+      "gguf_repo": "google/gemma-4-e4b-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 32768,
+      "tool_calling": true,
+      "thinking_modes": false,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.6,
+      "tier": "starter_alternative",
+      "description": "Edge-optimized 4B model with native function calling and structured JSON output."
+    },
+    {
+      "id": "microsoft/Phi-4-mini-instruct",
+      "label": "microsoft/Phi-4-mini-instruct (3.8B Reasoning)",
+      "gguf_repo": "microsoft/Phi-4-mini-instruct-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 3.8,
+      "license": "MIT",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 131072,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": false,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.4,
+      "tier": "starter_alternative",
+      "description": "Compact 3.8B MIT-licensed reasoning specialist."
+    }
+  ],
+  "qwen3_sampling": {
+    "think": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20
+    },
+    "no_think": {
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20
+    }
+  },
+  "goals": [
+    {
+      "id": "shrink_rebuild",
+      "title": "1. Shrink & Rebuild a Giant Model",
+      "subtitle": "Prune layers/width, distill knowledge back, and quantize for fast deployment.",
+      "stages": ["Shrink (Prune)", "Distill", "Quantize"]
+    },
+    {
+      "id": "teach_data",
+      "title": "2. Teach an Existing Model My Data",
+      "subtitle": "Fine-tune a starter model on your custom prompts, docs, or MCP tool traces.",
+      "stages": ["Data Prep", "Fine-Tune", "Merge & Export"]
+    },
+    {
+      "id": "clone_brain",
+      "title": "3. Clone a Smart Model's Brain",
+      "subtitle": "Capture logits or responses from a large teacher model and distill into a small student.",
+      "stages": ["Logit Capture", "Distill"]
+    },
+    {
+      "id": "smaller_faster",
+      "title": "4. Make a Model Smaller & Faster",
+      "subtitle": "Quantize or prune an existing model to 4-bit/FP8/GGUF with minimal quality loss.",
+      "stages": ["Quantize / Prune", "Export"]
+    }
+  ],
+  "quality_presets": [
+    {
+      "id": "fast_draft",
+      "label": "Fast Draft",
+      "description": "Quick 1-epoch / few-step run for rapid iteration and validation.",
+      "epochs": 1,
+      "lora_r": 16,
+      "max_seq_len": 2048,
+      "quant_bits": "Q4_K_M"
+    },
+    {
+      "id": "balanced",
+      "label": "Balanced (Recommended)",
+      "description": "Optimal trade-off between quality retention, VRAM usage, and training time.",
+      "epochs": 2,
+      "lora_r": 32,
+      "max_seq_len": 4096,
+      "quant_bits": "Q4_K_M"
+    },
+    {
+      "id": "max_quality",
+      "label": "Max Quality",
+      "description": "Higher rank, 3+ epochs, and Q5_K_M / FP8 export for production accuracy.",
+      "epochs": 3,
+      "lora_r": 64,
+      "max_seq_len": 8192,
+      "quant_bits": "Q5_K_M"
+    }
+  ],
+  "target_runtimes": [
+    "GGUF / Ollama",
+    "vLLM (FP8 / AWQ / Safetensors)",
+    "Hugging Face Safetensors"
+  ],
+  "gpu_tiers": {
+    "starter": {
+      "label": "Starter GPU (16-24 GB)",
+      "vram_gb": 24,
+      "description": "Best for QLoRA fine-tuning & quantization of 0.6B-4B models."
+    },
+    "pro": {
+      "label": "Pro GPU (48-80 GB)",
+      "vram_gb": 80,
+      "description": "Best for full SFT, NeMo, and online logit distillation."
+    },
+    "powerhouse": {
+      "label": "Powerhouse (4x-8x 80 GB+)",
+      "vram_gb": 320,
+      "description": "Multi-GPU cluster for giant model pruning & full distillation."
+    }
+  },
+  "mcp_presets": [
+    {
+      "id": "builtin_web_search",
+      "name": "Built-in Web Search",
+      "description": "Zero-dependency local MCP server providing web_search and fetch_webpage.",
+      "transport": "stdio",
+      "builtin": true,
+      "enabled": true
+    },
+    {
+      "id": "filesystem",
+      "name": "Local Filesystem",
+      "description": "Read and search local project files via @modelcontextprotocol/server-filesystem.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite Database",
+      "description": "Query local SQLite databases via mcp-server-sqlite.",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-sqlite", "--db-path", "data.db"],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "description": "Search repositories, issues, and PRs via @modelcontextprotocol/server-github.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "fetch",
+      "name": "Fetch URL",
+      "description": "Fetch web pages and convert HTML to Markdown via mcp-server-fetch.",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "builtin": false,
+      "enabled": false
+    }
+  ]
+}

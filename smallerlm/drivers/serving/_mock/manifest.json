@@ -1,0 +1,13 @@
+{
+  "id": "_mock",
+  "display_name": "Mock Serving Driver",
+  "category": "serving",
+  "description": "Deterministic mock serving driver for app-level tests.",
+  "driver_class": "Driver",
+  "priority": 999,
+  "mock_only": true,
+  "supports_gguf": true,
+  "supports_safetensors": true,
+  "supports_tool_calling": true,
+  "default_port": 8099
+}

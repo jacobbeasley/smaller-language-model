@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smallerlm"
+version = "0.1.0"
+description = "SmallerLanguageModel — Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting, and Testing Custom LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Jacob Beasley" }]
+dependencies = []
+
+[project.scripts]
+smallerlm = "smallerlm.main:main"
+
+[tool.setuptools.packages.find]
+include = ["smallerlm*"]
+
+[tool.setuptools.package-data]
+"smallerlm.config" = ["defaults.json"]
+"smallerlm.drivers" = ["*/*/manifest.json", "*/*/*.py"]

@@ -1,0 +1,8 @@
+{
+  "id": "ssh",
+  "display_name": "Custom SSH Server",
+  "category": "compute",
+  "description": "Bare-metal rentals or home/office GPU servers over scp/rsync + ssh.",
+  "driver_class": "Driver",
+  "priority": 60
+}

@@ -1,0 +1,25 @@
+{
+  "id": "modal",
+  "display_name": "Modal.com",
+  "category": "compute",
+  "description": "Serverless A10G / A100 / H100 containers via Modal.",
+  "driver_class": "Driver",
+  "priority": 30,
+  "env_name": "env_cloud_modal",
+  "env_tier": "Tier 3: Cloud & Hub CLIs",
+  "env_packages": ["modal"],
+  "cli_binary": "modal",
+  "probe_import": "modal",
+  "auth_env_vars": [
+    {
+      "env_key": "MODAL_TOKEN_ID",
+      "label": "Modal.com",
+      "description": "Serverless A10G / A100 / H100 containers"
+    }
+  ],
+  "gpu_tiers": {
+    "starter": { "gpu": "A10G", "hourly_usd": 1.10 },
+    "pro": { "gpu": "A100-80GB", "hourly_usd": 2.50 },
+    "powerhouse": { "gpu": "H100:4", "hourly_usd": 15.80 }
+  }
+}

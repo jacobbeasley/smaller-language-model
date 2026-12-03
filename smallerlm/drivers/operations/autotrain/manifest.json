@@ -1,0 +1,18 @@
+{
+  "id": "autotrain",
+  "display_name": "Hugging Face AutoTrain",
+  "category": "operations",
+  "description": "Hugging Face AutoTrain Advanced CLI & Web UI.",
+  "driver_class": "Driver",
+  "priority": 30,
+  "stage_order": 1,
+  "operations": ["sft"],
+  "supported_goals": ["teach_data"],
+  "requires_dense_arch": false,
+  "requires_gpu": true,
+  "env_name": "env_autotrain",
+  "env_tier": "Tier 5: ML Toolkits",
+  "env_packages": ["autotrain-advanced"],
+  "cli_binary": "autotrain",
+  "probe_import": "autotrain"
+}

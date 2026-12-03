@@ -1,0 +1,285 @@
+"""Wizard Step 3: Compute, Quality Presets, Guardrails, Pre-Flight Check & Dry Run."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+from typing import Callable, Dict
+
+from smallerlm.core.drivers import COMPUTE_FACTORY
+from smallerlm.core.router import build_pipeline_plan, get_adapter_registry
+from smallerlm.core.runner import PipelineRunner
+from smallerlm.core.state import AppState
+from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+
+
+class StepReviewView(tk.Frame):
+    def __init__(
+        self,
+        parent: tk.Misc,
+        state: AppState,
+        runner: PipelineRunner,
+        on_start_build: Callable[[], None],
+    ) -> None:
+        super().__init__(parent, bg=PALETTE["bg_canvas"])
+        self.state = state
+        self.runner = runner
+        self.on_start_build = on_start_build
+
+        self.preset_var = tk.StringVar(value=state.project.quality_preset)
+        self.runtime_var = tk.StringVar(value=state.project.target_runtime)
+        self.compute_mode_var = tk.StringVar(value=state.project.compute_mode)
+        self.cloud_provider_var = tk.StringVar(value=state.project.compute_spec.provider)
+        self.gpu_tier_var = tk.StringVar(value=state.project.compute_spec.gpu_tier)
+        self.timeout_var = tk.IntVar(value=state.project.compute_spec.timeout_minutes)
+        self.smoke_var = tk.BooleanVar(value=state.project.compute_spec.smoke_test)
+        self._engines_open = False
+        self._build()
+
+    def _build(self) -> None:
+        scroll = ScrollableFrame(self)
+        scroll.pack(fill="both", expand=True)
+        root = tk.Frame(scroll.inner, bg=PALETTE["bg_canvas"], padx=24, pady=18)
+        root.pack(fill="both", expand=True)
+
+        tk.Label(
+            root,
+            text="Compute, Quality & Pre-Flight Review",
+            bg=PALETTE["bg_canvas"],
+            fg=PALETTE["text_primary"],
+            font=("Segoe UI", 15, "bold"),
+        ).pack(anchor="w")
+
+        # Quality Presets + Target Runtime
+        q_card = CardFrame(root)
+        q_card.pack(fill="x", pady=(10, 6))
+        tk.Label(q_card, text="Quality Preset & Target Runtime", bg=q_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
+
+        presets = self.state.defaults.get("quality_presets", [])
+        prow = tk.Frame(q_card, bg=q_card["bg"])
+        prow.pack(fill="x", pady=(8, 6))
+        for p in presets:
+            rb = tk.Radiobutton(
+                prow,
+                text=p["label"],
+                variable=self.preset_var,
+                value=p["id"],
+                bg=q_card["bg"],
+                fg=PALETTE["text_primary"],
+                selectcolor=q_card["bg"],
+                command=self._sync_to_state,
+            )
+            rb.pack(side="left", padx=(0, 14))
+
+        rrow = tk.Frame(q_card, bg=q_card["bg"])
+        rrow.pack(fill="x", pady=(4, 0))
+        tk.Label(rrow, text="Target Runtime:", bg=q_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
+        rt_combo = ttk.Combobox(
+            rrow,
+            textvariable=self.runtime_var,
+            values=self.state.defaults.get("target_runtimes", ["GGUF / Ollama"]),
+            state="readonly",
+            width=32,
+        )
+        rt_combo.pack(side="left", padx=(8, 0))
+        rt_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+
+        # Compute Selector
+        c_card = CardFrame(root)
+        c_card.pack(fill="x", pady=6)
+        tk.Label(c_card, text="Where Should This Run?", bg=c_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
+
+        crow = tk.Frame(c_card, bg=c_card["bg"])
+        crow.pack(fill="x", pady=(6, 6))
+        for val, lbl in (("auto", "Auto (Smart)"), ("local", "My Computer"), ("cloud", "Cloud GPU"), ("hybrid", "Hybrid (CPU Local + Cloud GPU)")):
+            tk.Radiobutton(
+                crow,
+                text=lbl,
+                variable=self.compute_mode_var,
+                value=val,
+                bg=c_card["bg"],
+                fg=PALETTE["text_primary"],
+                selectcolor=c_card["bg"],
+                command=self._sync_to_state,
+            ).pack(side="left", padx=(0, 12))
+
+        trow = tk.Frame(c_card, bg=c_card["bg"])
+        trow.pack(fill="x", pady=(4, 4))
+        tk.Label(trow, text="Cloud Provider:", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
+        prov_combo = ttk.Combobox(
+            trow,
+            textvariable=self.cloud_provider_var,
+            values=[m.id for m in COMPUTE_FACTORY.manifests()],
+            state="readonly",
+            width=16,
+        )
+        prov_combo.pack(side="left", padx=(6, 16))
+        prov_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+
+        tk.Label(trow, text="GPU Tier:", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
+        tier_combo = ttk.Combobox(
+            trow,
+            textvariable=self.gpu_tier_var,
+            values=["starter", "pro", "powerhouse"],
+            state="readonly",
+            width=14,
+        )
+        tier_combo.pack(side="left", padx=(6, 16))
+        tier_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+
+        # Guardrails
+        grow = tk.Frame(c_card, bg=c_card["bg"])
+        grow.pack(fill="x", pady=(6, 0))
+        tk.Label(grow, text="Safety Timeout (min):", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
+        ttk.Spinbox(grow, from_=5, to=480, textvariable=self.timeout_var, width=6, command=self._sync_to_state).pack(side="left", padx=(6, 16))
+        tk.Checkbutton(
+            grow,
+            text="2-Minute Smoke Test (5 steps, verify pipeline before full run)",
+            variable=self.smoke_var,
+            bg=c_card["bg"],
+            fg=PALETTE["text_primary"],
+            selectcolor=c_card["bg"],
+            command=self._sync_to_state,
+        ).pack(side="left")
+
+        # Collapsible Customize Engines Drawer
+        self.eng_toggle_btn = ttk.Button(
+            root,
+            text="▸ Customize Engines (Advanced)",
+            style="Secondary.TButton",
+            command=self._toggle_engines,
+        )
+        self.eng_toggle_btn.pack(anchor="w", pady=(8, 4))
+        self.engines_drawer = CardFrame(root)
+        self._engine_combos: Dict[str, ttk.Combobox] = {}
+
+        # Pre-Flight Check Panel
+        self.preflight_card = CardFrame(root)
+        self.preflight_card.pack(fill="x", pady=6)
+        self.preflight_body = tk.Frame(self.preflight_card, bg=self.preflight_card["bg"])
+        self.preflight_body.pack(fill="x")
+
+        # Action Buttons
+        actions = tk.Frame(root, bg=PALETTE["bg_canvas"])
+        actions.pack(fill="x", pady=(14, 0))
+        ttk.Button(
+            actions,
+            text="Export Scripts Only (Dry Run)",
+            style="Secondary.TButton",
+            command=self._export_dry_run,
+        ).pack(side="left")
+        ttk.Button(
+            actions,
+            text="Build My Model →",
+            style="Accent.TButton",
+            command=self._start_build,
+        ).pack(side="right")
+
+        self.refresh()
+
+    def _toggle_engines(self) -> None:
+        self._engines_open = not self._engines_open
+        if self._engines_open:
+            self.eng_toggle_btn.configure(text="▾ Customize Engines (Advanced)")
+            self.engines_drawer.pack(fill="x", pady=(0, 6), before=self.preflight_card)
+        else:
+            self.eng_toggle_btn.configure(text="▸ Customize Engines (Advanced)")
+            self.engines_drawer.pack_forget()
+
+    def _sync_to_state(self) -> None:
+        spec = self.state.project.compute_spec
+        spec.provider = self.cloud_provider_var.get()
+        spec.gpu_tier = self.gpu_tier_var.get()
+        spec.timeout_minutes = int(self.timeout_var.get() or 60)
+        spec.smoke_test = bool(self.smoke_var.get())
+        overrides = {k: cb.get() for k, cb in self._engine_combos.items() if cb.get()}
+        self.state.update_project(
+            quality_preset=self.preset_var.get(),
+            target_runtime=self.runtime_var.get(),
+            compute_mode=self.compute_mode_var.get(),
+            compute_spec=spec,
+            engine_overrides=overrides,
+        )
+        self._render_preflight()
+
+    def _render_preflight(self) -> None:
+        for w in self.preflight_body.winfo_children():
+            w.destroy()
+        for w in self.engines_drawer.winfo_children():
+            w.destroy()
+        self._engine_combos.clear()
+
+        entry = self.state.get_model_entry(self.state.project.base_model_id)
+        plan = build_pipeline_plan(self.state.project, self.state.hardware, entry)
+        all_adapters = sorted(get_adapter_registry().keys())
+
+        tk.Label(
+            self.engines_drawer,
+            text="Override auto-selected ML toolkit per stage:",
+            bg=self.engines_drawer["bg"],
+            fg=PALETTE["text_muted"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(0, 6))
+        for idx, ps in enumerate(plan.stages):
+            row = tk.Frame(self.engines_drawer, bg=self.engines_drawer["bg"])
+            row.pack(fill="x", pady=2)
+            tk.Label(row, text=f"Stage {idx + 1}:", bg=row["bg"], fg=PALETTE["text_primary"], width=10, anchor="w").pack(side="left")
+            cb = ttk.Combobox(row, values=all_adapters, state="readonly", width=20)
+            cb.set(ps.adapter.name)
+            cb.pack(side="left")
+            cb.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+            self._engine_combos[f"stage_{idx}"] = cb
+
+        tk.Label(
+            self.preflight_body,
+            text=f"Pre-Flight Plan  •  {len(plan.stages)} Stage(s)  •  Compute: {plan.compute_summary}  •  Est. Cloud Cost: ${plan.total_estimated_cost_usd:.2f}",
+            bg=self.preflight_body["bg"],
+            fg=PALETTE["text_primary"],
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w")
+
+        for ps in plan.stages:
+            srow = tk.Frame(self.preflight_body, bg=self.preflight_body["bg"])
+            srow.pack(fill="x", pady=3)
+            make_badge(srow, ps.adapter.display_name, tone="accent").pack(side="left", padx=(0, 6))
+            make_badge(srow, ps.provider.display_name, tone="neutral").pack(side="left", padx=(0, 6))
+            tk.Label(srow, text=ps.bundle.stage_name, bg=srow["bg"], fg=PALETTE["text_muted"]).pack(side="left")
+
+        for warn in plan.warnings:
+            tk.Label(
+                self.preflight_body,
+                text=f"⚠ {warn}",
+                bg=PALETTE["warning_soft"],
+                fg=PALETTE["warning"],
+                padx=8,
+                pady=4,
+                wraplength=720,
+                justify="left",
+            ).pack(fill="x", pady=(6, 0))
+
+    def _export_dry_run(self) -> None:
+        dest = filedialog.askdirectory(title="Select Dry-Run Script Export Folder")
+        if not dest:
+            return
+        entry = self.state.get_model_entry(self.state.project.base_model_id)
+        plan = build_pipeline_plan(self.state.project, self.state.hardware, entry)
+        written = self.runner.export_dry_run(plan, Path(dest))
+        messagebox.showinfo(
+            "Dry Run Exported",
+            f"Exported {len(written)} secret-free script/config files to:\n{dest}",
+        )
+
+    def _start_build(self) -> None:
+        self._sync_to_state()
+        self.on_start_build()
+
+    def refresh(self) -> None:
+        self.preset_var.set(self.state.project.quality_preset)
+        self.runtime_var.set(self.state.project.target_runtime)
+        self.compute_mode_var.set(self.state.project.compute_mode)
+        self.cloud_provider_var.set(self.state.project.compute_spec.provider)
+        self.gpu_tier_var.set(self.state.project.compute_spec.gpu_tier)
+        self.timeout_var.set(self.state.project.compute_spec.timeout_minutes)
+        self.smoke_var.set(self.state.project.compute_spec.smoke_test)
+        self._render_preflight()
