@@ -7,7 +7,7 @@ from tkinter import ttk
 from typing import Dict
 
 from smallerlm.core.state import AppState
-from smallerlm.ui.theme import PALETTE
+from smallerlm.ui.theme import PALETTE, THEMES, set_theme
 
 
 ERROR_TRANSLATIONS: tuple[tuple[str, str], ...] = (
@@ -55,7 +55,7 @@ def show_help_dialog(parent: tk.Misc, state: AppState) -> None:
 def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:
     win = tk.Toplevel(parent)
     win.title("Settings")
-    win.geometry("480x320")
+    win.geometry("500x370")
     win.configure(bg=PALETTE["bg_canvas"])
     win.transient(parent)
 
@@ -64,6 +64,23 @@ def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:
 
     tk.Label(body, text="Application Settings", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 13, "bold")).pack(anchor="w", pady=(0, 12))
 
+    # Theme selector
+    theme_row = tk.Frame(body, bg=PALETTE["bg_canvas"])
+    theme_row.pack(fill="x", pady=(0, 10))
+    tk.Label(theme_row, text="Color Theme:", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(side="left")
+    theme_ids = list(THEMES.keys())
+    label_to_id = {THEMES[tid]["label"]: tid for tid in theme_ids}
+    current_label = THEMES.get(state.theme, THEMES["light"])["label"]
+    theme_var = tk.StringVar(value=current_label)
+    theme_cb = ttk.Combobox(
+        theme_row,
+        textvariable=theme_var,
+        values=[THEMES[tid]["label"] for tid in theme_ids],
+        state="readonly",
+        width=26,
+    )
+    theme_cb.pack(side="left", padx=(10, 0))
+
     mock_var = tk.BooleanVar(value=state.mock_mode)
     tk.Checkbutton(
         body,
@@ -71,7 +88,9 @@ def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:
         variable=mock_var,
         bg=PALETTE["bg_canvas"],
         fg=PALETTE["text_primary"],
-        selectcolor=PALETTE["bg_canvas"],
+        activebackground=PALETTE["bg_canvas"],
+        activeforeground=PALETTE["text_primary"],
+        selectcolor=PALETTE["select_bg"],
     ).pack(anchor="w", pady=4)
 
     guided_var = tk.BooleanVar(value=state.guided_mode)
@@ -81,7 +100,9 @@ def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:
         variable=guided_var,
         bg=PALETTE["bg_canvas"],
         fg=PALETTE["text_primary"],
-        selectcolor=PALETTE["bg_canvas"],
+        activebackground=PALETTE["bg_canvas"],
+        activeforeground=PALETTE["text_primary"],
+        selectcolor=PALETTE["select_bg"],
     ).pack(anchor="w", pady=4)
 
     hw: Dict[str, object] = state.hardware.to_dict()
@@ -89,10 +110,17 @@ def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:
     tk.Label(body, text=hw_text, bg=PALETTE["bg_card"], fg=PALETTE["text_muted"], padx=10, pady=8).pack(fill="x", pady=(14, 10))
 
     def _save() -> None:
+        prev_theme = state.theme
+        new_theme = label_to_id.get(theme_var.get(), "light")
         state.mock_mode = mock_var.get()
         state.guided_mode = guided_var.get()
-        state.bus.publish("settings_changed", None)
+        state.theme = new_theme
+        state.save_settings()
         win.destroy()
+        if new_theme != prev_theme:
+            set_theme(new_theme)
+            state.bus.publish("theme_changed", new_theme)
+        state.bus.publish("settings_changed", None)
 
     btns = tk.Frame(body, bg=PALETTE["bg_canvas"])
     btns.pack(fill="x", pady=(12, 0))

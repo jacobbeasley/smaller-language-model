@@ -106,27 +106,29 @@ class StepReviewView(tk.Frame):
 
         trow = tk.Frame(c_card, bg=c_card["bg"])
         trow.pack(fill="x", pady=(4, 4))
-        tk.Label(trow, text="Cloud Provider:", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
-        prov_combo = ttk.Combobox(
+        self.prov_lbl = tk.Label(trow, text="Cloud Provider:", bg=c_card["bg"], fg=PALETTE["text_muted"])
+        self.prov_lbl.pack(side="left")
+        self.prov_combo = ttk.Combobox(
             trow,
             textvariable=self.cloud_provider_var,
             values=[m.id for m in COMPUTE_FACTORY.manifests()],
             state="readonly",
             width=16,
         )
-        prov_combo.pack(side="left", padx=(6, 16))
-        prov_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+        self.prov_combo.pack(side="left", padx=(6, 16))
+        self.prov_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
 
-        tk.Label(trow, text="GPU Tier:", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
-        tier_combo = ttk.Combobox(
+        self.tier_lbl = tk.Label(trow, text="GPU Tier:", bg=c_card["bg"], fg=PALETTE["text_muted"])
+        self.tier_lbl.pack(side="left")
+        self.tier_combo = ttk.Combobox(
             trow,
             textvariable=self.gpu_tier_var,
             values=["starter", "pro", "powerhouse"],
             state="readonly",
             width=14,
         )
-        tier_combo.pack(side="left", padx=(6, 16))
-        tier_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
+        self.tier_combo.pack(side="left", padx=(6, 16))
+        self.tier_combo.bind("<<ComboboxSelected>>", lambda _e: self._sync_to_state())
 
         # Guardrails
         grow = tk.Frame(c_card, bg=c_card["bg"])
@@ -188,6 +190,11 @@ class StepReviewView(tk.Frame):
             self.engines_drawer.pack_forget()
 
     def _sync_to_state(self) -> None:
+        mode = self.compute_mode_var.get()
+        is_cloud = mode in ("cloud", "hybrid")
+        combo_state = "readonly" if is_cloud else "disabled"
+        self.prov_combo.configure(state=combo_state)
+        self.tier_combo.configure(state=combo_state)
         spec = self.state.project.compute_spec
         spec.provider = self.cloud_provider_var.get()
         spec.gpu_tier = self.gpu_tier_var.get()
@@ -282,4 +289,8 @@ class StepReviewView(tk.Frame):
         self.gpu_tier_var.set(self.state.project.compute_spec.gpu_tier)
         self.timeout_var.set(self.state.project.compute_spec.timeout_minutes)
         self.smoke_var.set(self.state.project.compute_spec.smoke_test)
+        is_cloud = self.state.project.compute_mode in ("cloud", "hybrid")
+        combo_state = "readonly" if is_cloud else "disabled"
+        self.prov_combo.configure(state=combo_state)
+        self.tier_combo.configure(state=combo_state)
         self._render_preflight()

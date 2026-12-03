@@ -54,18 +54,18 @@ class DatasetStudioView(tk.Frame):
     def _build_create_tab(self) -> None:
         scroll = ScrollableFrame(self.tab_create)
         scroll.pack(fill="both", expand=True)
-        root = tk.Frame(scroll.inner, bg=PALETTE["bg_canvas"], padx=16, pady=14)
+        root = tk.Frame(scroll.inner, bg=PALETTE["bg_canvas"], padx=16, pady=10)
         root.pack(fill="both", expand=True)
 
         tk.Label(root, text="Synthetic Dataset Studio (LiteLLM)", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 14, "bold")).pack(anchor="w")
-        tk.Label(root, text="Turn a domain prompt or local documents into a scrubbed, audited 90/10 train/validation dataset.", bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"]).pack(anchor="w", pady=(2, 12))
+        tk.Label(root, text="Turn a domain prompt or local documents into a scrubbed, audited 90/10 train/validation dataset.", bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"]).pack(anchor="w", pady=(2, 8))
 
         # Recipe Selector
-        rec_card = CardFrame(root)
-        rec_card.pack(fill="x", pady=6)
+        rec_card = CardFrame(root, padx=14, pady=9)
+        rec_card.pack(fill="x", pady=4)
         tk.Label(rec_card, text="Choose Dataset Recipe", bg=rec_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
         rgrid = tk.Frame(rec_card, bg=rec_card["bg"])
-        rgrid.pack(fill="x", pady=(6, 0))
+        rgrid.pack(fill="x", pady=(4, 0))
         for rid, meta in RECIPE_METADATA.items():
             tk.Radiobutton(
                 rgrid,
@@ -74,9 +74,9 @@ class DatasetStudioView(tk.Frame):
                 value=rid,
                 bg=rec_card["bg"],
                 fg=PALETTE["text_primary"],
-                selectcolor=rec_card["bg"],
+                selectcolor=PALETTE["select_bg"],
                 command=self._on_recipe_changed,
-            ).pack(anchor="w", pady=2)
+            ).pack(anchor="w", pady=1)
 
         # RAG vs Fine-Tune Fit Check Banner
         self.fit_banner = tk.Label(
@@ -91,11 +91,11 @@ class DatasetStudioView(tk.Frame):
             wraplength=760,
             justify="left",
         )
-        self.fit_banner.pack(fill="x", pady=6)
+        self.fit_banner.pack(fill="x", pady=4)
 
         # Domain + Documents + PII Scrubber
-        in_card = CardFrame(root)
-        in_card.pack(fill="x", pady=6)
+        in_card = CardFrame(root, padx=14, pady=9)
+        in_card.pack(fill="x", pady=4)
         tk.Label(in_card, text="Domain Description / Prompt", bg=in_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
         ttk.Entry(in_card, textvariable=self.domain_var).pack(fill="x", pady=(6, 8))
 
@@ -118,8 +118,8 @@ class DatasetStudioView(tk.Frame):
         ttk.Button(pii_row, text="Test Scrubber", style="Secondary.TButton", command=self._test_scrubber).pack(side="right")
 
         # LiteLLM & Budget Settings
-        cfg_card = CardFrame(root)
-        cfg_card.pack(fill="x", pady=6)
+        cfg_card = CardFrame(root, padx=14, pady=9)
+        cfg_card.pack(fill="x", pady=4)
         tk.Label(cfg_card, text="Generator, Judge & Safety Budget", bg=cfg_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 6))
 
         row1 = tk.Frame(cfg_card, bg=cfg_card["bg"])
@@ -141,7 +141,7 @@ class DatasetStudioView(tk.Frame):
         self.gen_status_lbl.pack(side="left", padx=(12, 0))
 
         self.gen_pbar = ttk.Progressbar(root, style="Orange.Horizontal.TProgressbar", mode="determinate")
-        self.gen_pbar.pack(fill="x", pady=(4, 0))
+        self.gen_pbar.pack(fill="x", pady=(4, 16))
 
     def _build_review_tab(self) -> None:
         root = tk.Frame(self.tab_review, bg=PALETTE["bg_canvas"], padx=16, pady=14)

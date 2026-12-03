@@ -38,9 +38,18 @@ class WizardContainer(tk.Frame):
         self.step4 = StepRunView(self.body, state, runner)
         self._views = {1: self.step1, 2: self.step2, 3: self.step3, 4: self.step4}
 
-        self.state.bus.subscribe("wizard_step_changed", lambda s: self.show_step(int(s)))
-        self.state.bus.subscribe("project_updated", lambda _p: self._refresh_active())
+        self._unsubs = [
+            self.state.bus.subscribe("wizard_step_changed", lambda s: self.show_step(int(s))),
+            self.state.bus.subscribe("project_updated", lambda _p: self._refresh_active()),
+        ]
+        self.bind("<Destroy>", self._on_destroy)
         self.show_step(self.state.wizard_step)
+
+    def _on_destroy(self, event: tk.Event) -> None:
+        if event.widget is self:
+            for unsub in self._unsubs:
+                unsub()
+            self._unsubs.clear()
 
     def _build_stepper(self) -> None:
         bar = tk.Frame(self, bg=PALETTE["bg_card"], padx=20, pady=10)
@@ -70,7 +79,7 @@ class WizardContainer(tk.Frame):
                 view.pack_forget()
         for idx, lbl in enumerate(self._step_labels, start=1):
             if idx == step:
-                lbl.configure(bg=PALETTE["accent"], fg="#FFFFFF")
+                lbl.configure(bg=PALETTE["accent"], fg=PALETTE["on_accent"])
             elif idx < step:
                 lbl.configure(bg=PALETTE["accent_soft"], fg=PALETTE["accent"])
             else:

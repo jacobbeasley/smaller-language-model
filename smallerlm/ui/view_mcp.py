@@ -47,6 +47,7 @@ class MCPView(tk.Frame):
         tk.Label(console_card, text="Test Tools Console", bg=console_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
         self.console_out = tk.Text(console_card, height=6, bg=PALETTE["bg_log"], fg=PALETTE["fg_log"], font=("Consolas", 9), relief="flat")
         self.console_out.pack(fill="x", pady=(6, 0))
+        self.console_out.insert("1.0", "Click 'Test Tools' on any server above to inspect its live MCP tool schema...\n")
 
         self.refresh()
 

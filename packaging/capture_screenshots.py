@@ -95,6 +95,8 @@ def capture_window(root: tk.Tk, out_path: Path) -> None:
 def main() -> int:
     out_dir = ROOT / "docs" / "images"
     state = AppState(mock_mode=True)
+    state.theme = "light"
+    state.project.output_dir = "~/.smallerlm/outputs/my_smallerlm"
     state.set_hardware(detect_hardware(mock=True))
     root = tk.Tk()
     shell = AppShell(root, state)
@@ -116,6 +118,8 @@ def main() -> int:
 
     def run_next(idx: int = 0) -> None:
         if idx >= len(actions):
+            (ROOT / "docs" / "screenshot.png").write_bytes((out_dir / "wizard_step1_goal.png").read_bytes())
+            (ROOT / "docs" / "screenshot_step2.png").write_bytes((out_dir / "wizard_step2_inputs.png").read_bytes())
             root.destroy()
             return
         view_id, step, filename = actions[idx]

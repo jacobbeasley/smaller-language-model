@@ -71,22 +71,26 @@ class PlaygroundView(tk.Frame):
 
         r2 = tk.Frame(top, bg=top["bg"])
         r2.pack(fill="x", pady=(6, 0))
-        tk.Checkbutton(r2, text="Reasoning Mode (Qwen3 /think)", variable=self.think_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=top["bg"]).pack(side="left", padx=(0, 14))
-        tk.Checkbutton(r2, text="Enable MCP Tools (Web Search)", variable=self.use_mcp_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=top["bg"]).pack(side="left", padx=(0, 14))
-        tk.Checkbutton(r2, text="Ask before running tools", variable=self.ask_tools_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=top["bg"]).pack(side="left")
+        tk.Checkbutton(r2, text="Reasoning Mode (Qwen3 /think)", variable=self.think_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left", padx=(0, 14))
+        tk.Checkbutton(r2, text="Enable MCP Tools (Web Search)", variable=self.use_mcp_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left", padx=(0, 14))
+        tk.Checkbutton(r2, text="Ask before running tools", variable=self.ask_tools_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left")
 
         self.chat_box = tk.Text(root, bg=PALETTE["bg_card"], fg=PALETTE["text_primary"], font=("Segoe UI", 10), relief="flat", wrap="word", padx=12, pady=10)
         self.chat_box.pack(fill="both", expand=True, pady=(0, 8))
         self.chat_box.tag_configure("user", foreground=PALETTE["text_primary"], font=("Segoe UI", 10, "bold"))
         self.chat_box.tag_configure("tool", background=PALETTE["accent_soft"], foreground=PALETTE["accent"], font=("Consolas", 9))
         self.chat_box.tag_configure("assistant", foreground=PALETTE["text_primary"])
+        self.chat_box.tag_configure("muted", foreground=PALETTE["text_muted"], font=("Segoe UI", 9))
+        self._has_welcome = True
+        self.chat_box.insert("end", "Welcome to Playground! Type a message below to chat with your local model, test Qwen3 /think mode, or run live MCP tools.\n", "muted")
 
         inp = tk.Frame(root, bg=PALETTE["bg_canvas"])
         inp.pack(fill="x")
         entry = ttk.Entry(inp, textvariable=self.prompt_var)
         entry.pack(side="left", fill="x", expand=True)
         entry.bind("<Return>", lambda _e: self._send_chat())
-        ttk.Button(inp, text="Send", style="Accent.TButton", command=self._send_chat).pack(side="left", padx=(8, 0))
+        ttk.Button(inp, text="Clear", style="Secondary.TButton", command=self._clear_chat).pack(side="left", padx=(8, 0))
+        ttk.Button(inp, text="Send", style="Accent.TButton", command=self._send_chat).pack(side="left", padx=(6, 0))
 
     def _build_ab_tab(self) -> None:
         root = tk.Frame(self.tab_ab, bg=PALETTE["bg_canvas"], padx=14, pady=12)
@@ -131,10 +135,19 @@ class PlaygroundView(tk.Frame):
         self.eval_md_box = tk.Text(root, height=14, bg=PALETTE["bg_card"], fg=PALETTE["text_primary"], font=("Consolas", 9), relief="flat")
         self.eval_md_box.pack(fill="both", expand=True, pady=(6, 0))
 
+    def _clear_chat(self) -> None:
+        self._messages.clear()
+        self.chat_box.delete("1.0", "end")
+        self._has_welcome = True
+        self.chat_box.insert("end", "Welcome to Playground! Type a message below to chat with your local model, test Qwen3 /think mode, or run live MCP tools.\n", "muted")
+
     def _send_chat(self) -> None:
         text = self.prompt_var.get().strip()
         if not text:
             return
+        if getattr(self, "_has_welcome", False):
+            self.chat_box.delete("1.0", "end")
+            self._has_welcome = False
         self.prompt_var.set("")
         self._messages.append({"role": "user", "content": text})
         self.chat_box.insert("end", f"\nYou: {text}\n", "user")

@@ -42,7 +42,8 @@ class EnvironmentsView(tk.Frame):
             self._badges[name] = badge
             ttk.Button(hdr, text="Install / Repair", style="Secondary.TButton", command=lambda n=name: self._install(n)).pack(side="right")
 
-            tk.Label(card, text=f"{spec.description}  •  Packages: {', '.join(spec.packages)}", bg=card["bg"], fg=PALETTE["text_muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
+            desc = spec.description.replace("`", "")
+            tk.Label(card, text=f"{desc}  •  Packages: {', '.join(spec.packages)}", bg=card["bg"], fg=PALETTE["text_muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
 
     def _install(self, env_name: str) -> None:
         if self.state.mock_mode:

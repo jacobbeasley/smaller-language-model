@@ -52,6 +52,7 @@ class StepRunView(tk.Frame):
         ctrl.pack(fill="x", pady=(10, 10))
         self.stop_btn = ttk.Button(ctrl, text="Stop & Terminate", style="Danger.TButton", command=self.runner.stop)
         self.stop_btn.pack(side="left")
+        self.stop_btn.configure(state="disabled")
         self.dash_btn = ttk.Button(ctrl, text="Open Cloud Dashboard", style="Secondary.TButton", command=self._open_dashboard)
         self.dash_btn.pack(side="left", padx=(8, 0))
         self.dash_btn.configure(state="disabled")
@@ -74,6 +75,7 @@ class StepRunView(tk.Frame):
             wrap="word",
         )
         self.log_text.pack(fill="x")
+        self.log_text.insert("1.0", "Waiting to start build. Click 'Build My Model →' in Step 3 to stream live logs here...\n")
 
         # Post-Build Actions
         self.post_card = CardFrame(root)
@@ -81,10 +83,17 @@ class StepRunView(tk.Frame):
         tk.Label(self.post_card, text="Post-Build Actions", bg=self.post_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 8))
         btns = tk.Frame(self.post_card, bg=self.post_card["bg"])
         btns.pack(fill="x")
-        ttk.Button(btns, text="Run Eval Scorecard", style="Accent.TButton", command=lambda: self.state.set_active_view("playground")).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="Test in Playground", style="Secondary.TButton", command=lambda: self.state.set_active_view("playground")).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="Export GGUF / Ollama", style="Secondary.TButton", command=lambda: self.state.set_active_view("models_hf")).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="Publish to HF", style="Secondary.TButton", command=lambda: self.state.set_active_view("models_hf")).pack(side="left", padx=(0, 6))
+        self._post_build_btns: List[ttk.Button] = []
+        for label, style_name, cmd in (
+            ("Run Eval Scorecard", "Accent.TButton", lambda: self.state.set_active_view("playground")),
+            ("Test in Playground", "Secondary.TButton", lambda: self.state.set_active_view("playground")),
+            ("Export GGUF / Ollama", "Secondary.TButton", lambda: self.state.set_active_view("models_hf")),
+            ("Publish to HF", "Secondary.TButton", lambda: self.state.set_active_view("models_hf")),
+        ):
+            b = ttk.Button(btns, text=label, style=style_name, command=cmd)
+            b.pack(side="left", padx=(0, 6))
+            b.configure(state="disabled")
+            self._post_build_btns.append(b)
         ttk.Button(btns, text="Share Recipe (.smallerlm.json)", style="Secondary.TButton", command=self._share_recipe).pack(side="left")
 
     def _toggle_logs(self) -> None:
@@ -142,6 +151,9 @@ class StepRunView(tk.Frame):
             self.after(0, lambda: self._apply_complete(results))
 
         self.status_lbl.configure(text="Running...", fg=PALETTE["accent"])
+        self.stop_btn.configure(state="normal")
+        for b in self._post_build_btns:
+            b.configure(state="disabled")
         self.runner.start(plan, on_stage_update=on_stage_update, on_complete=on_complete)
         self._poll_logs()
 
@@ -184,11 +196,14 @@ class StepRunView(tk.Frame):
                 self.log_text.insert("end", f"\n[Friendly Error] {translate_error(res.error_message)}\n")
 
     def _apply_complete(self, results: List[StageResult]) -> None:
+        self.stop_btn.configure(state="disabled")
         all_ok = bool(results) and all(r.status == "completed" for r in results)
         elapsed = round(time.monotonic() - self._start_ts, 1)
         total_cost = sum(r.estimated_cost_usd for r in results)
         if all_ok:
             self.status_lbl.configure(text=f"Completed in {elapsed}s • Est. ${total_cost:.2f}", fg=PALETTE["success"])
+            for b in self._post_build_btns:
+                b.configure(state="normal")
             self.state.save_project()
         else:
             self.status_lbl.configure(text=f"Finished with issues ({elapsed}s)", fg=PALETTE["danger"])

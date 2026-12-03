@@ -74,14 +74,17 @@ class StepInputsView(tk.Frame):
         pills = tk.Frame(model_card, bg=model_card["bg"])
         pills.pack(fill="x", pady=(2, 4))
         tk.Label(pills, text="Quick-Pick:", bg=model_card["bg"], fg=PALETTE["text_muted"], font=("Segoe UI", 8)).pack(side="left", padx=(0, 6))
+        self._quick_pick_btns: Dict[str, ttk.Button] = {}
         for m in self.state.models:
             short = m.id.split("/")[-1]
-            ttk.Button(
+            btn = ttk.Button(
                 pills,
                 text=short,
                 style="Secondary.TButton",
                 command=lambda mid=m.id: self._set_model(mid),
-            ).pack(side="left", padx=2)
+            )
+            btn.pack(side="left", padx=2)
+            self._quick_pick_btns[m.id] = btn
 
         self.model_info_lbl = tk.Label(
             model_card,
@@ -113,6 +116,13 @@ class StepInputsView(tk.Frame):
         d_entry.pack(side="left", fill="x", expand=True)
         d_entry.bind("<FocusOut>", lambda _e: self.state.update_project(dataset_path=self.dataset_var.get().strip()))
         ttk.Button(drow, text="Browse File...", style="Secondary.TButton", command=self._browse_dataset).pack(side="left", padx=(8, 0))
+        tk.Label(
+            data_card,
+            text="Paste a local file path, a Hugging Face dataset ID (e.g. tatsu-lab/alpaca), or generate one in Dataset Studio.",
+            bg=data_card["bg"],
+            fg=PALETTE["text_muted"],
+            font=("Segoe UI", 8),
+        ).pack(anchor="w", pady=(5, 0))
 
         # Output Folder
         out_card = CardFrame(root)
@@ -140,6 +150,8 @@ class StepInputsView(tk.Frame):
         for w in self.compat_badge_holder.winfo_children():
             w.destroy()
         mid = self.model_var.get().strip()
+        for q_id, q_btn in getattr(self, "_quick_pick_btns", {}).items():
+            q_btn.configure(style="Accent.TButton" if q_id == mid else "Secondary.TButton")
         entry = self.state.get_model_entry(mid)
         if entry:
             make_badge(self.compat_badge_holder, f"{entry.license} | {'Gated' if entry.gated else 'Ungated'}", tone="success").pack(side="left", padx=3)

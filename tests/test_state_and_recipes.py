@@ -84,6 +84,32 @@ class TestStateAndRecipes(unittest.TestCase):
             apply_recipe_to_project(imported, target_proj)
             self.assertEqual(target_proj.name, "Secret Check")
 
+    def test_settings_persistence_and_theme_registry(self) -> None:
+        from unittest.mock import patch
+        from smallerlm.ui.theme import PALETTE, THEMES, get_theme_id, set_theme
+
+        with tempfile.TemporaryDirectory() as tmp:
+            settings_file = Path(tmp) / "settings.json"
+            with patch.object(AppState, "settings_path", return_value=settings_file):
+                s1 = AppState(mock_mode=True)
+                s1.theme = "dark"
+                s1.guided_mode = False
+                s1.save_settings()
+                self.assertTrue(settings_file.exists())
+
+                s2 = AppState(mock_mode=True)
+                self.assertEqual(s2.theme, "dark")
+                self.assertFalse(s2.guided_mode)
+
+        try:
+            self.assertEqual(set_theme("slate"), "slate")
+            self.assertEqual(get_theme_id(), "slate")
+            self.assertEqual(PALETTE["bg_canvas"], THEMES["slate"]["bg_canvas"])
+            self.assertEqual(set_theme("nonexistent"), "light")
+            self.assertEqual(get_theme_id(), "light")
+        finally:
+            set_theme("light")
+
 
 if __name__ == "__main__":
     unittest.main()

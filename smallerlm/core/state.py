@@ -83,6 +83,7 @@ class AppState:
         )
         self.hardware: HardwareProfile = HardwareProfile(is_mock=mock_mode)
         self.guided_mode: bool = True
+        self.theme: str = "light"
         self.active_view: str = "wizard"
         self.wizard_step: int = 1
         self.is_running: bool = False
@@ -90,6 +91,35 @@ class AppState:
         self.local_datasets: List[Dict[str, Any]] = []
         self.active_inference_url: str = ""
         self.active_inference_model: str = ""
+        self.load_settings()
+
+    def settings_path(self) -> Path:
+        return get_app_home() / "settings.json"
+
+    def load_settings(self) -> Dict[str, Any]:
+        path = self.settings_path()
+        if not path.exists():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+        if isinstance(data, dict):
+            if isinstance(data.get("theme"), str):
+                self.theme = data["theme"]
+            if isinstance(data.get("guided_mode"), bool):
+                self.guided_mode = data["guided_mode"]
+            return data
+        return {}
+
+    def save_settings(self) -> Path:
+        path = self.settings_path()
+        payload = {
+            "theme": self.theme,
+            "guided_mode": self.guided_mode,
+        }
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return path
 
     def get_model_entry(self, model_id: str) -> Optional[ModelEntry]:
         with self._lock:

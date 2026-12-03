@@ -133,10 +133,12 @@ class StepGoalView(tk.Frame):
             w.destroy()
         recents = self.state.get_recent_projects()
         if not recents:
+            empty_card = CardFrame(self.recent_frame, padx=12, pady=10)
+            empty_card.pack(fill="x")
             tk.Label(
-                self.recent_frame,
-                text="No recent projects saved yet. Projects save automatically as project.smallerlm.json.",
-                bg=PALETTE["bg_canvas"],
+                empty_card,
+                text="No recent projects saved yet. Projects save automatically as project.smallerlm.json once you run or save a build.",
+                bg=empty_card["bg"],
                 fg=PALETTE["text_muted"],
                 font=("Segoe UI", 9),
             ).pack(anchor="w")

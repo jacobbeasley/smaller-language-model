@@ -12,19 +12,34 @@ from smallerlm.core.runner import PipelineRunner
 from smallerlm.core.secrets import SecretStore
 from smallerlm.core.state import AppState
 from smallerlm.ui.dialogs import show_help_dialog, show_settings_dialog
-from smallerlm.ui.theme import PALETTE, CardFrame, apply_theme, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, apply_theme, make_badge, set_theme
 from smallerlm.ui.wizard_container import WizardContainer
 
 
-SIDEBAR_ITEMS: Tuple[Tuple[str, str], ...] = (
-    ("wizard", "New Project"),
-    ("dataset_studio", "Dataset Studio"),
-    ("playground", "Playground / Eval"),
-    ("mcp", "MCP Tools"),
-    ("models_hf", "My Models & HF"),
-    ("cloud", "Cloud Accounts"),
-    ("envs", "Environments"),
-    ("launcher", "Tool Launcher"),
+SIDEBAR_SECTIONS: Tuple[Tuple[str, Tuple[Tuple[str, str], ...]], ...] = (
+    (
+        "BUILD",
+        (
+            ("wizard", "New Project"),
+            ("dataset_studio", "Dataset Studio"),
+            ("playground", "Playground / Eval"),
+        ),
+    ),
+    (
+        "TOOLS & MODELS",
+        (
+            ("mcp", "MCP Tools"),
+            ("models_hf", "My Models & HF"),
+        ),
+    ),
+    (
+        "SYSTEM",
+        (
+            ("cloud", "Cloud Accounts"),
+            ("envs", "Environments"),
+            ("launcher", "Tool Launcher"),
+        ),
+    ),
 )
 
 
@@ -44,6 +59,7 @@ class AppShell:
         self.runner = PipelineRunner(state)
         self.secrets = SecretStore()
 
+        set_theme(state.theme)
         self.theme_info = apply_theme(root)
         app_cfg = state.defaults.get("app", {})
         min_w = int(app_cfg.get("min_width", 1140))
@@ -55,20 +71,49 @@ class AppShell:
         state.bus.set_ui_dispatcher(lambda fn: root.after(0, fn))
 
         self._sidebar_buttons: Dict[str, tk.Button] = {}
+        self._sidebar_bars: Dict[str, tk.Frame] = {}
         self._views: Dict[str, tk.Widget] = {}
+        self._shell_frames: list[tk.Widget] = []
 
+        self._build_shell()
+
+        state.bus.subscribe("view_changed", lambda v: self.switch_view(str(v)))
+        state.bus.subscribe("wizard_step_changed", lambda _s: self._update_footer_nav())
+        state.bus.subscribe("settings_changed", lambda _p: self._on_settings_changed())
+        state.bus.subscribe("theme_changed", lambda _t: self._rebuild_shell())
+        self.switch_view(self.state.active_view)
+
+    def _build_shell(self) -> None:
         self._build_header()
         self._build_middle()
         self._build_footer()
 
-        state.bus.subscribe("view_changed", lambda v: self.switch_view(str(v)))
-        state.bus.subscribe("wizard_step_changed", lambda _s: self._update_footer_nav())
-        self.switch_view("wizard")
+    def _rebuild_shell(self) -> None:
+        for w in self._shell_frames:
+            try:
+                w.destroy()
+            except tk.TclError:
+                pass
+        self._shell_frames.clear()
+        self._views.clear()
+        self._sidebar_buttons.clear()
+        self._sidebar_bars.clear()
+        set_theme(self.state.theme)
+        self.theme_info = apply_theme(self.root)
+        self._build_shell()
+        self.switch_view(self.state.active_view)
+
+    def _on_settings_changed(self) -> None:
+        if hasattr(self, "mode_var"):
+            self.mode_var.set("Guided" if self.state.guided_mode else "Advanced")
+        self.root.title("SmallerLanguageModel" + (" [Mock Mode]" if self.state.mock_mode else ""))
 
     def _build_header(self) -> None:
         hdr = tk.Frame(self.root, bg=PALETTE["bg_header"], padx=16, pady=10)
         hdr.pack(fill="x")
-        tk.Frame(self.root, bg=PALETTE["border"], height=1).pack(fill="x")
+        sep = tk.Frame(self.root, bg=PALETTE["border"], height=1)
+        sep.pack(fill="x")
+        self._shell_frames.extend([hdr, sep])
 
         left = tk.Frame(hdr, bg=PALETTE["bg_header"])
         left.pack(side="left")
@@ -82,10 +127,17 @@ class AppShell:
         if self.state.mock_mode:
             make_badge(left, "MOCK MODE", tone="accent").pack(side="left", padx=(8, 0))
 
-        self.mode_var = tk.StringVar(value="Guided")
+        tk.Label(
+            left,
+            text="Mode:",
+            bg=PALETTE["bg_header"],
+            fg=PALETTE["text_muted"],
+            font=("Segoe UI", 9),
+        ).pack(side="left", padx=(14, 4))
+        self.mode_var = tk.StringVar(value="Guided" if self.state.guided_mode else "Advanced")
         mode_cb = ttk.Combobox(left, textvariable=self.mode_var, values=["Guided", "Advanced"], state="readonly", width=10)
-        mode_cb.pack(side="left", padx=(14, 0))
-        mode_cb.bind("<<ComboboxSelected>>", lambda _e: setattr(self.state, "guided_mode", self.mode_var.get() == "Guided"))
+        mode_cb.pack(side="left")
+        mode_cb.bind("<<ComboboxSelected>>", lambda _e: self._on_mode_combo())
 
         right = tk.Frame(hdr, bg=PALETTE["bg_header"])
         right.pack(side="right")
@@ -103,42 +155,66 @@ class AppShell:
 
         ttk.Button(right, text="⚙ Settings", style="Secondary.TButton", command=lambda: show_settings_dialog(self.root, self.state)).pack(side="left")
 
+    def _on_mode_combo(self) -> None:
+        self.state.guided_mode = self.mode_var.get() == "Guided"
+        self.state.save_settings()
+        self.state.bus.publish("settings_changed", None)
+
     def _build_middle(self) -> None:
         mid = tk.Frame(self.root, bg=PALETTE["bg_canvas"])
         mid.pack(fill="both", expand=True)
+        self._shell_frames.append(mid)
 
-        sidebar = tk.Frame(mid, bg=PALETTE["bg_sidebar"], width=200, padx=10, pady=14)
+        sidebar = tk.Frame(mid, bg=PALETTE["bg_sidebar"], width=204, padx=10, pady=12)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
         tk.Frame(mid, bg=PALETTE["border"], width=1).pack(side="left", fill="y")
 
-        for view_id, label in SIDEBAR_ITEMS:
-            btn = tk.Button(
+        for sec_idx, (sec_title, items) in enumerate(SIDEBAR_SECTIONS):
+            tk.Label(
                 sidebar,
-                text=f"  {label}",
-                anchor="w",
-                relief="flat",
-                bd=0,
-                padx=10,
-                pady=8,
-                font=("Segoe UI", 10),
+                text=sec_title,
                 bg=PALETTE["bg_sidebar"],
-                fg=PALETTE["text_primary"],
-                activebackground=PALETTE["accent_soft"],
-                activeforeground=PALETTE["accent"],
-                cursor="hand2",
-                command=lambda vid=view_id: self.state.set_active_view(vid),
-            )
-            btn.pack(fill="x", pady=2)
-            self._sidebar_buttons[view_id] = btn
+                fg=PALETTE["text_muted"],
+                font=("Segoe UI", 8, "bold"),
+                anchor="w",
+                padx=8,
+            ).pack(fill="x", pady=(10 if sec_idx > 0 else 2, 4))
+
+            for view_id, label in items:
+                row = tk.Frame(sidebar, bg=PALETTE["bg_sidebar"])
+                row.pack(fill="x", pady=1)
+                bar = tk.Frame(row, bg=PALETTE["bg_sidebar"], width=3)
+                bar.pack(side="left", fill="y")
+                btn = tk.Button(
+                    row,
+                    text=f" {label}",
+                    anchor="w",
+                    relief="flat",
+                    bd=0,
+                    padx=8,
+                    pady=7,
+                    font=("Segoe UI", 10),
+                    bg=PALETTE["bg_sidebar"],
+                    fg=PALETTE["text_primary"],
+                    activebackground=PALETTE["accent_soft"],
+                    activeforeground=PALETTE["accent"],
+                    cursor="hand2",
+                    command=lambda vid=view_id: self.state.set_active_view(vid),
+                )
+                btn.pack(side="left", fill="x", expand=True)
+                self._sidebar_buttons[view_id] = btn
+                self._sidebar_bars[view_id] = bar
 
         self.canvas_host = tk.Frame(mid, bg=PALETTE["bg_canvas"])
         self.canvas_host.pack(side="left", fill="both", expand=True)
 
     def _build_footer(self) -> None:
-        tk.Frame(self.root, bg=PALETTE["border"], height=1).pack(fill="x")
+        sep = tk.Frame(self.root, bg=PALETTE["border"], height=1)
+        sep.pack(fill="x")
         ftr = tk.Frame(self.root, bg=PALETTE["bg_canvas"], padx=16, pady=8)
         ftr.pack(fill="x")
+        self._shell_frames.extend([sep, ftr])
 
         app_cfg = self.state.defaults.get("app", {})
         creator_url = app_cfg.get("creator_url", "https://github.com/jacobbeasley")
@@ -155,11 +231,10 @@ class AppShell:
 
         right = tk.Frame(ftr, bg=PALETTE["bg_canvas"])
         right.pack(side="right")
-        ttk.Button(right, text="? Help", style="Secondary.TButton", command=lambda: show_help_dialog(self.root, self.state)).pack(side="left", padx=(0, 10))
+        self.help_btn = ttk.Button(right, text="? Help", style="Secondary.TButton", command=lambda: show_help_dialog(self.root, self.state))
+        self.help_btn.pack(side="left")
         self.back_btn = ttk.Button(right, text="← Back", style="Secondary.TButton", command=self._go_back)
-        self.back_btn.pack(side="left", padx=(0, 6))
         self.next_btn = ttk.Button(right, text="Next →", style="Accent.TButton", command=self._go_next)
-        self.next_btn.pack(side="left")
 
     def _get_or_create_view(self, view_id: str) -> tk.Widget:
         if view_id in self._views:
@@ -192,11 +267,17 @@ class AppShell:
             return _PlaceholderView(self.canvas_host, title, milestone)
 
     def switch_view(self, view_id: str) -> None:
+        self.state.active_view = view_id
         for vid, btn in self._sidebar_buttons.items():
+            bar = self._sidebar_bars.get(vid)
             if vid == view_id:
                 btn.configure(bg=PALETTE["accent_soft"], fg=PALETTE["accent"], font=("Segoe UI", 10, "bold"))
+                if bar is not None:
+                    bar.configure(bg=PALETTE["accent"])
             else:
                 btn.configure(bg=PALETTE["bg_sidebar"], fg=PALETTE["text_primary"], font=("Segoe UI", 10))
+                if bar is not None:
+                    bar.configure(bg=PALETTE["bg_sidebar"])
 
         for vid, widget in self._views.items():
             if vid != view_id:
@@ -210,8 +291,14 @@ class AppShell:
     def _update_footer_nav(self) -> None:
         is_wizard = self.state.active_view == "wizard"
         step = self.state.wizard_step
-        self.back_btn.configure(state="normal" if (is_wizard and step > 1) else "disabled")
-        self.next_btn.configure(state="normal" if (is_wizard and step < 4) else "disabled")
+        if is_wizard:
+            self.back_btn.pack(side="left", padx=(10, 6))
+            self.next_btn.pack(side="left")
+            self.back_btn.configure(state="normal" if step > 1 else "disabled")
+            self.next_btn.configure(state="normal" if step < 4 else "disabled")
+        else:
+            self.back_btn.pack_forget()
+            self.next_btn.pack_forget()
 
     def _go_back(self) -> None:
         if self.state.active_view == "wizard" and self.state.wizard_step > 1:
