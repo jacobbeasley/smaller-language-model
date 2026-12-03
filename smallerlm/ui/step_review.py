@@ -8,11 +8,12 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Dict
 
 from smallerlm.core.daemon.registry import RemoteDaemonStore
+from smallerlm.core.data_prep import ensure_sample_dataset
 from smallerlm.core.drivers import COMPUTE_FACTORY
 from smallerlm.core.router import build_pipeline_plan, get_adapter_registry
 from smallerlm.core.runner import PipelineRunner
 from smallerlm.core.state import AppState
-from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, InfoHint, ScrollableFrame, attach_tooltip, make_badge
 
 
 class StepReviewView(tk.Frame):
@@ -56,7 +57,10 @@ class StepReviewView(tk.Frame):
         # Quality Presets + Target Runtime
         q_card = CardFrame(root)
         q_card.pack(fill="x", pady=(10, 6))
-        tk.Label(q_card, text="Quality Preset & Target Runtime", bg=q_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
+        qhdr = tk.Frame(q_card, bg=q_card["bg"])
+        qhdr.pack(fill="x")
+        tk.Label(qhdr, text="Quality Preset & Target Runtime", bg=q_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(side="left")
+        InfoHint(qhdr, "Quality Preset balances training speed vs. accuracy. Target Runtime picks the output format (e.g. GGUF / Ollama for local chat).").pack(side="left", padx=(4, 0))
 
         presets = self.state.defaults.get("quality_presets", [])
         prow = tk.Frame(q_card, bg=q_card["bg"])
@@ -90,7 +94,10 @@ class StepReviewView(tk.Frame):
         # Compute Selector
         c_card = CardFrame(root)
         c_card.pack(fill="x", pady=6)
-        tk.Label(c_card, text="Where Should This Run?", bg=c_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w")
+        chdr = tk.Frame(c_card, bg=c_card["bg"])
+        chdr.pack(fill="x")
+        tk.Label(chdr, text="Where Should This Run?", bg=c_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(side="left")
+        InfoHint(chdr, "Auto (Smart) picks your local GPU if big enough, or suggests Cloud GPU / Hybrid when needed.").pack(side="left", padx=(4, 0))
 
         crow = tk.Frame(c_card, bg=c_card["bg"])
         crow.pack(fill="x", pady=(6, 6))
@@ -149,7 +156,7 @@ class StepReviewView(tk.Frame):
         grow.pack(fill="x", pady=(6, 0))
         tk.Label(grow, text="Safety Timeout (min):", bg=c_card["bg"], fg=PALETTE["text_muted"]).pack(side="left")
         ttk.Spinbox(grow, from_=5, to=480, textvariable=self.timeout_var, width=6, command=self._sync_to_state).pack(side="left", padx=(6, 16))
-        tk.Checkbutton(
+        smoke_cb = tk.Checkbutton(
             grow,
             text="2-Minute Smoke Test (5 steps, verify pipeline before full run)",
             variable=self.smoke_var,
@@ -157,7 +164,9 @@ class StepReviewView(tk.Frame):
             fg=PALETTE["text_primary"],
             selectcolor=c_card["bg"],
             command=self._sync_to_state,
-        ).pack(side="left")
+        )
+        smoke_cb.pack(side="left")
+        attach_tooltip(smoke_cb, "Recommended for first runs: runs 5 fast steps to catch setup issues before committing to a full build.")
 
         # Collapsible Customize Engines Drawer
         self.eng_toggle_btn = ttk.Button(
@@ -283,6 +292,27 @@ class StepReviewView(tk.Frame):
                 justify="left",
             ).pack(fill="x", pady=(6, 0))
 
+        if not self.state.project.dataset_path.strip() and self.state.project.goal_id in ("teach_data", "shrink_rebuild"):
+            dwarn = tk.Frame(self.preflight_body, bg=PALETTE["warning_soft"], padx=8, pady=6)
+            dwarn.pack(fill="x", pady=(6, 0))
+            tk.Label(
+                dwarn,
+                text="⚠ No training dataset selected yet.",
+                bg=PALETTE["warning_soft"],
+                fg=PALETTE["warning"],
+                font=("Segoe UI", 9, "bold"),
+            ).pack(side="left")
+            ttk.Button(
+                dwarn,
+                text="Use Sample Dataset",
+                style="Accent.TButton",
+                command=self._apply_sample_dataset,
+            ).pack(side="right")
+
+    def _apply_sample_dataset(self) -> None:
+        self.state.update_project(dataset_path=ensure_sample_dataset())
+        self._render_preflight()
+
     def _export_dry_run(self) -> None:
         dest = filedialog.askdirectory(title="Select Dry-Run Script Export Folder")
         if not dest:
@@ -311,4 +341,10 @@ class StepReviewView(tk.Frame):
         combo_state = "readonly" if is_cloud else "disabled"
         self.prov_combo.configure(state=combo_state)
         self.tier_combo.configure(state=combo_state)
+        if self.state.guided_mode:
+            self.eng_toggle_btn.pack_forget()
+            self.engines_drawer.pack_forget()
+            self._engines_open = False
+        elif not self.eng_toggle_btn.winfo_manager():
+            self.eng_toggle_btn.pack(anchor="w", pady=(8, 4), before=self.preflight_card)
         self._render_preflight()

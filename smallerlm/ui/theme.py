@@ -424,3 +424,91 @@ def make_badge(
         padx=7,
         pady=2,
     )
+
+
+class ToolTip:
+    """Lightweight themed hover tooltip using stdlib tkinter only."""
+
+    def __init__(self, widget: tk.Misc, text: str, delay_ms: int = 400) -> None:
+        self.widget = widget
+        self.text = text
+        self.delay_ms = delay_ms
+        self._after_id: Optional[str] = None
+        self._tip_win: Optional[tk.Toplevel] = None
+        widget.bind("<Enter>", self._schedule, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+        widget.bind("<Destroy>", self._hide, add="+")
+
+    def _schedule(self, _event: Optional[tk.Event] = None) -> None:
+        self._cancel()
+        if self.text:
+            self._after_id = self.widget.after(self.delay_ms, self._show)
+
+    def _cancel(self) -> None:
+        if self._after_id is not None:
+            try:
+                self.widget.after_cancel(self._after_id)
+            except tk.TclError:
+                pass
+            self._after_id = None
+
+    def _show(self) -> None:
+        if self._tip_win is not None:
+            return
+        try:
+            x = self.widget.winfo_rootx() + 14
+            y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+        except tk.TclError:
+            return
+        win = tk.Toplevel(self.widget)
+        win.wm_overrideredirect(True)
+        win.wm_geometry(f"+{x}+{y}")
+        frame = tk.Frame(
+            win,
+            bg=PALETTE["bg_log"],
+            highlightbackground=PALETTE["border"],
+            highlightthickness=1,
+            padx=9,
+            pady=6,
+        )
+        frame.pack()
+        tk.Label(
+            frame,
+            text=self.text,
+            bg=PALETTE["bg_log"],
+            fg=PALETTE["fg_log"],
+            font=("Segoe UI", 9),
+            wraplength=300,
+            justify="left",
+        ).pack()
+        self._tip_win = win
+
+    def _hide(self, _event: Optional[tk.Event] = None) -> None:
+        self._cancel()
+        if self._tip_win is not None:
+            try:
+                self._tip_win.destroy()
+            except tk.TclError:
+                pass
+            self._tip_win = None
+
+
+def attach_tooltip(widget: tk.Misc, text: str, delay_ms: int = 400) -> ToolTip:
+    """Attach a themed hover tooltip to any tkinter/ttk widget."""
+    return ToolTip(widget, text, delay_ms=delay_ms)
+
+
+def InfoHint(parent: tk.Misc, text: str, bg: Optional[str] = None) -> tk.Label:
+    """Compact info icon badge that reveals a plain-English tooltip on hover."""
+    lbl = tk.Label(
+        parent,
+        text="ⓘ",
+        bg=bg or parent["bg"],
+        fg=PALETTE["accent"],
+        font=("Segoe UI", 9, "bold"),
+        cursor="question_arrow",
+        padx=3,
+    )
+    attach_tooltip(lbl, text, delay_ms=200)
+    return lbl

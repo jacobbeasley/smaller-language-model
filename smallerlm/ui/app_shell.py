@@ -12,7 +12,7 @@ from smallerlm.core.runner import PipelineRunner
 from smallerlm.core.secrets import SecretStore
 from smallerlm.core.state import AppState
 from smallerlm.ui.dialogs import show_help_dialog, show_settings_dialog
-from smallerlm.ui.theme import PALETTE, CardFrame, apply_theme, make_badge, set_theme
+from smallerlm.ui.theme import PALETTE, CardFrame, apply_theme, attach_tooltip, make_badge, set_theme
 from smallerlm.ui.wizard_container import WizardContainer
 
 
@@ -108,6 +108,9 @@ class AppShell:
         if hasattr(self, "mode_var"):
             self.mode_var.set("Guided" if self.state.guided_mode else "Advanced")
         self.root.title("SmallerLanguageModel" + (" [Mock Mode]" if self.state.mock_mode else ""))
+        active = self._views.get(self.state.active_view)
+        if active is not None and hasattr(active, "refresh"):
+            active.refresh()  # type: ignore[attr-defined]
 
     def _build_header(self) -> None:
         hdr = tk.Frame(self.root, bg=PALETTE["bg_header"], padx=16, pady=10)
@@ -139,10 +142,10 @@ class AppShell:
         mode_cb = ttk.Combobox(left, textvariable=self.mode_var, values=["Guided", "Advanced"], state="readonly", width=10)
         mode_cb.pack(side="left")
         mode_cb.bind("<<ComboboxSelected>>", lambda _e: self._on_mode_combo())
+        attach_tooltip(mode_cb, "Guided mode hides advanced engine knobs and shows plain-English hints. Advanced mode exposes every setting.")
 
         right = tk.Frame(hdr, bg=PALETTE["bg_header"])
         right.pack(side="right")
-        ttk.Button(right, text="Import Recipe", style="Secondary.TButton", command=self._import_recipe).pack(side="left", padx=(0, 8))
 
         hf_status = self.secrets.probe_hf_auth()
         hf_connected = hf_status.get("status") == "connected"
@@ -153,8 +156,15 @@ class AppShell:
         )
         self.hf_badge.pack(side="left", padx=(0, 8))
         self.hf_badge.bind("<Button-1>", lambda _e: self.state.set_active_view("cloud"))
+        attach_tooltip(self.hf_badge, "Click to manage your Hugging Face token and cloud GPU / LLM API keys.")
 
-        ttk.Button(right, text="⚙ Settings", style="Secondary.TButton", command=lambda: show_settings_dialog(self.root, self.state)).pack(side="left")
+        import_btn = ttk.Button(right, text="Import Recipe", style="Secondary.TButton", command=self._import_recipe)
+        import_btn.pack(side="left", padx=(0, 8))
+        attach_tooltip(import_btn, "Load a shared .smallerlm.json recipe to pre-fill your model, goal, and settings.")
+
+        settings_btn = ttk.Button(right, text="⚙ Settings", style="Secondary.TButton", command=lambda: show_settings_dialog(self.root, self.state))
+        settings_btn.pack(side="left")
+        attach_tooltip(settings_btn, "Change color theme, toggle Simulation Mode (--mock), or inspect detected hardware.")
 
     def _on_mode_combo(self) -> None:
         self.state.guided_mode = self.mode_var.get() == "Guided"
@@ -234,6 +244,7 @@ class AppShell:
         right.pack(side="right")
         self.help_btn = ttk.Button(right, text="? Help", style="Secondary.TButton", command=lambda: show_help_dialog(self.root, self.state))
         self.help_btn.pack(side="left")
+        attach_tooltip(self.help_btn, "Show plain-English help tailored to the screen you are currently viewing.")
         self.back_btn = ttk.Button(right, text="← Back", style="Secondary.TButton", command=self._go_back)
         self.next_btn = ttk.Button(right, text="Next →", style="Accent.TButton", command=self._go_next)
 

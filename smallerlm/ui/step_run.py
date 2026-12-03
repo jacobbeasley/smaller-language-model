@@ -14,7 +14,7 @@ from smallerlm.core.recipes_io import export_recipe
 from smallerlm.core.router import build_pipeline_plan
 from smallerlm.core.runner import PipelineRunner
 from smallerlm.core.state import AppState
-from smallerlm.ui.dialogs import translate_error
+from smallerlm.ui.dialogs import match_error_action, show_actionable_error, translate_error
 from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
 
 
@@ -194,6 +194,8 @@ class StepRunView(tk.Frame):
                 self.dash_btn.configure(state="normal")
             if res.status == "failed" and res.error_message:
                 self.log_text.insert("end", f"\n[Friendly Error] {translate_error(res.error_message)}\n")
+                if match_error_action(res.error_message) is not None:
+                    show_actionable_error(self, self.state, "Stage Failed — Quick Fix Available", res.error_message)
 
     def _apply_complete(self, results: List[StageResult]) -> None:
         self.stop_btn.configure(state="disabled")

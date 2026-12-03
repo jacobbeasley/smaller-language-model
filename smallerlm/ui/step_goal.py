@@ -6,8 +6,9 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Dict
 
+from smallerlm.core.data_prep import ensure_sample_dataset
 from smallerlm.core.state import AppState
-from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, attach_tooltip, make_badge
 
 
 class StepGoalView(tk.Frame):
@@ -15,6 +16,7 @@ class StepGoalView(tk.Frame):
         super().__init__(parent, bg=PALETTE["bg_canvas"])
         self.state = state
         self._cards: Dict[str, CardFrame] = {}
+        self._demo_dismissed = False
         self._build()
 
     def _build(self) -> None:
@@ -35,11 +37,36 @@ class StepGoalView(tk.Frame):
             text="Pick a plain-English goal. SmallerLanguageModel automatically chooses the best ML toolkits and compute plan.",
             bg=PALETTE["bg_canvas"],
             fg=PALETTE["text_muted"],
-        ).pack(anchor="w", pady=(4, 16))
+        ).pack(anchor="w", pady=(4, 12))
+
+        self.demo_banner = CardFrame(root, padx=14, pady=10)
+        demo_row = tk.Frame(self.demo_banner, bg=self.demo_banner["bg"])
+        demo_row.pack(fill="x")
+        demo_txt = tk.Frame(demo_row, bg=self.demo_banner["bg"])
+        demo_txt.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            demo_txt,
+            text="New here? Try a 30-second Guided Demo",
+            bg=self.demo_banner["bg"],
+            fg=PALETTE["accent"],
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            demo_txt,
+            text="Pre-loads a sample dataset, Qwen/Qwen3-4B, and a 2-Minute Smoke Test so you can try the full workflow immediately.",
+            bg=self.demo_banner["bg"],
+            fg=PALETTE["text_muted"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w")
+        demo_btn = ttk.Button(demo_row, text="Run Quick Demo →", style="Accent.TButton", command=self._start_quick_demo)
+        demo_btn.pack(side="right", padx=(8, 4))
+        attach_tooltip(demo_btn, "Sets up a safe demo project with a built-in sample dataset and takes you straight to Step 3.")
+        ttk.Button(demo_row, text="Dismiss", style="Secondary.TButton", command=self._dismiss_demo).pack(side="right")
 
         goals = self.state.defaults.get("goals", [])
         grid = tk.Frame(root, bg=PALETTE["bg_canvas"])
         grid.pack(fill="x")
+        self._grid_ref = grid
         grid.columnconfigure(0, weight=1)
         grid.columnconfigure(1, weight=1)
 
@@ -106,6 +133,24 @@ class StepGoalView(tk.Frame):
         self.state.update_project(goal_id=goal_id)
         self.refresh()
 
+    def _dismiss_demo(self) -> None:
+        self._demo_dismissed = True
+        self.demo_banner.pack_forget()
+
+    def _start_quick_demo(self) -> None:
+        sample_path = ensure_sample_dataset()
+        spec = self.state.project.compute_spec
+        spec.smoke_test = True
+        self.state.update_project(
+            name="Quick Demo (Customer Support)",
+            goal_id="teach_data",
+            base_model_id="Qwen/Qwen3-4B",
+            dataset_path=sample_path,
+            quality_preset="fast_draft",
+            compute_spec=spec,
+        )
+        self.state.set_wizard_step(3)
+
     def _open_project_dialog(self) -> None:
         path = filedialog.askopenfilename(
             title="Open SmallerLanguageModel Project",
@@ -120,6 +165,12 @@ class StepGoalView(tk.Frame):
                 messagebox.showerror("Load Failed", str(exc))
 
     def refresh(self) -> None:
+        recents = self.state.get_recent_projects()
+        if self.state.guided_mode and not self._demo_dismissed and not recents:
+            self.demo_banner.pack(fill="x", pady=(0, 10), before=self._grid_ref)
+        else:
+            self.demo_banner.pack_forget()
+
         active = self.state.project.goal_id
         for gid, card in self._cards.items():
             is_sel = gid == active

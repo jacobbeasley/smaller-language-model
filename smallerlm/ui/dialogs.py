@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Dict
+from typing import Dict, Optional, Tuple
 
 from smallerlm.core.state import AppState
 from smallerlm.ui.theme import PALETTE, THEMES, set_theme
@@ -19,6 +19,98 @@ ERROR_TRANSLATIONS: tuple[tuple[str, str], ...] = (
     ("no module named", "An isolated toolkit environment is not installed yet. Open the Environments tab to install it with one click."),
 )
 
+ERROR_ACTIONS: tuple[tuple[str, str, str], ...] = (
+    ("out of memory", "Enable 2-Min Smoke Test", "enable_smoke"),
+    ("cuda out of memory", "Enable 2-Min Smoke Test", "enable_smoke"),
+    ("401", "Open Cloud Accounts", "goto_cloud"),
+    ("gated", "Switch to Qwen/Qwen3-4B", "use_starter_model"),
+    ("timed out", "Enable 2-Min Smoke Test", "enable_smoke"),
+    ("no module named", "Open Environments", "goto_envs"),
+)
+
+CONTEXT_HELP: Dict[str, Tuple[str, str, str]] = {
+    "wizard:1": (
+        "Step 1 — Pick Your Goal",
+        "Choose what you want your custom model to do in plain English. SmallerLanguageModel automatically picks the right ML toolkits behind the scenes.",
+        "Click any goal card (or 'Run Quick Demo' if it's your first time), then click 'Next →'.",
+    ),
+    "wizard:2": (
+        "Step 2 — Starting Model & Training Data",
+        "Pick the base model to customize (Qwen/Qwen3-4B works out of the box with no gated login) and point to your training dataset (.jsonl, .csv, or .txt).",
+        "No dataset yet? Click 'Use Sample Dataset' to try immediately, or 'Build a Dataset with AI →' to generate one.",
+    ),
+    "wizard:3": (
+        "Step 3 — Compute, Quality & Pre-Flight Check",
+        "Choose how fast vs. thorough to train, and where to run (your computer or a cloud GPU). Pre-Flight Check verifies everything before you spend time or money.",
+        "Turn on '2-Minute Smoke Test' for a quick sanity check, or click 'Build My Model →' to start.",
+    ),
+    "wizard:4": (
+        "Step 4 — Live Build Pipeline",
+        "Watch each stage run with live logs. When finished, Post-Build Actions unlock so you can test, evaluate, or export your model.",
+        "Click 'Test in Playground' or 'Run Eval Scorecard' once the build completes.",
+    ),
+    "dataset_studio": (
+        "Dataset Studio",
+        "Generate clean training data from a plain-English description or local documents (.txt, .md, .csv, .docx, .pdf). Sensitive info is scrubbed locally before any API call.",
+        "Generate rows in Tab 1, review & export the 90/10 split in Tab 2, then click 'Use This Dataset in Wizard →'.",
+    ),
+    "playground": (
+        "Playground & Eval",
+        "Chat with your model, compare Base vs. Fine-tuned outputs side-by-side (A/B), or run an automated Eval Scorecard.",
+        "Enable 'MCP Tools (Web Search)' to let the model search the web, or 'Reasoning Mode' for Qwen3 /think.",
+    ),
+    "mcp": (
+        "MCP Tools",
+        "Connect external tools (like the built-in Web Search server) using the Model Context Protocol so your model can look up live facts.",
+        "Test a tool right here, or toggle MCP Tools on in Playground.",
+    ),
+    "models_hf": (
+        "My Models & Hugging Face",
+        "Search Hugging Face models, convert trained models to GGUF for Ollama/llama.cpp, or publish your model with an auto-generated Model Card.",
+        "Select an output folder to export GGUF or push to Hugging Face.",
+    ),
+    "cloud": (
+        "Cloud Accounts & API Keys",
+        "Store your Hugging Face token, GPU cloud keys (Modal, RunPod, HF Jobs), and LLM API keys locally in ~/.smallerlm/secrets.json.",
+        "Paste a key and click Save. Keys are never included in exported recipes.",
+    ),
+    "daemon": (
+        "Daemon, MCP API & Remote Runners",
+        "Run SmallerLanguageModel as a headless background server or connect to another machine on your network with a GPU.",
+        "Start the local daemon to browse /explorer or connect AI coding agents via /mcp.",
+    ),
+    "envs": (
+        "Isolated Environments",
+        "Each ML toolkit (Unsloth, NeMo, LiteLLM, etc.) lives in its own isolated virtual environment under ~/.smallerlm/envs/.",
+        "Click 'Install / Repair' on any toolkit you want to run locally.",
+    ),
+    "launcher": (
+        "Tool Launcher",
+        "Quick-launch companion web UIs (like Ollama, vLLM, or Open WebUI) installed on your machine.",
+        "Click Launch on any detected local tool.",
+    ),
+}
+
+
+def get_context_help(active_view: str, wizard_step: int = 1) -> Tuple[str, str, str]:
+    key = f"wizard:{wizard_step}" if active_view == "wizard" else active_view
+    return CONTEXT_HELP.get(
+        key,
+        (
+            "How SmallerLanguageModel Works",
+            "Follow the 4-step wizard (Goal → Model & Data → Compute & Quality → Build & Export) to customize and test a smaller LLM.",
+            "Switch to 'Guided' mode in the top bar for plain-English defaults and simplified controls.",
+        ),
+    )
+
+
+def match_error_action(raw_error: str) -> Optional[Tuple[str, str]]:
+    low = (raw_error or "").lower()
+    for needle, label, action_key in ERROR_ACTIONS:
+        if needle in low:
+            return label, action_key
+    return None
+
 
 def translate_error(raw_error: str) -> str:
     low = (raw_error or "").lower()
@@ -28,28 +120,97 @@ def translate_error(raw_error: str) -> str:
     return raw_error or "An unexpected error occurred. Check the collapsible log drawer for details."
 
 
+def _run_error_action(state: AppState, action_key: str) -> None:
+    if action_key == "goto_cloud":
+        state.set_active_view("cloud")
+    elif action_key == "goto_envs":
+        state.set_active_view("envs")
+    elif action_key == "use_starter_model":
+        state.update_project(base_model_id="Qwen/Qwen3-4B")
+        state.set_active_view("wizard")
+        state.set_wizard_step(2)
+    elif action_key == "enable_smoke":
+        spec = state.project.compute_spec
+        spec.smoke_test = True
+        state.update_project(compute_spec=spec)
+        state.set_active_view("wizard")
+        state.set_wizard_step(3)
+
+
+def show_actionable_error(parent: tk.Misc, state: AppState, title: str, raw_error: str) -> None:
+    """Show a plain-English error dialog with a 1-click recovery button when available."""
+    win = tk.Toplevel(parent)
+    win.title(title)
+    win.geometry("520x260")
+    win.configure(bg=PALETTE["bg_canvas"])
+    win.transient(parent)
+
+    body = tk.Frame(win, bg=PALETTE["bg_canvas"], padx=20, pady=16)
+    body.pack(fill="both", expand=True)
+
+    tk.Label(
+        body,
+        text=title,
+        bg=PALETTE["bg_canvas"],
+        fg=PALETTE["danger"],
+        font=("Segoe UI", 12, "bold"),
+    ).pack(anchor="w", pady=(0, 8))
+
+    msg = translate_error(raw_error)
+    tk.Label(
+        body,
+        text=msg,
+        bg=PALETTE["bg_canvas"],
+        fg=PALETTE["text_primary"],
+        wraplength=475,
+        justify="left",
+    ).pack(anchor="w", fill="x", expand=True)
+
+    btns = tk.Frame(body, bg=PALETTE["bg_canvas"])
+    btns.pack(fill="x", pady=(14, 0))
+    ttk.Button(btns, text="Close", style="Secondary.TButton", command=win.destroy).pack(side="right")
+
+    action = match_error_action(raw_error)
+    if action is not None:
+        label, action_key = action
+
+        def _fix() -> None:
+            win.destroy()
+            _run_error_action(state, action_key)
+
+        ttk.Button(btns, text=label, style="Accent.TButton", command=_fix).pack(side="right", padx=(0, 8))
+
+
 def show_help_dialog(parent: tk.Misc, state: AppState) -> None:
     win = tk.Toplevel(parent)
-    win.title("SmallerLanguageModel — Quick Help")
-    win.geometry("540x420")
+    win.title("SmallerLanguageModel — Contextual Help")
+    win.geometry("560x440")
     win.configure(bg=PALETTE["bg_canvas"])
     win.transient(parent)
 
     body = tk.Frame(win, bg=PALETTE["bg_canvas"], padx=20, pady=18)
     body.pack(fill="both", expand=True)
 
-    tk.Label(body, text="How SmallerLanguageModel Works", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 13, "bold")).pack(anchor="w", pady=(0, 8))
+    ctx_title, ctx_desc, ctx_next = get_context_help(state.active_view, state.wizard_step)
+    tk.Label(body, text=ctx_title, bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 13, "bold")).pack(anchor="w", pady=(0, 6))
+    tk.Label(body, text=ctx_desc, bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], wraplength=510, justify="left").pack(anchor="w", pady=(0, 8))
+
+    next_box = tk.Frame(body, bg=PALETTE["accent_soft"], padx=10, pady=8)
+    next_box.pack(fill="x", pady=(0, 12))
+    tk.Label(next_box, text=f"Next step: {ctx_next}", bg=PALETTE["accent_soft"], fg=PALETTE["accent"], font=("Segoe UI", 9, "bold"), wraplength=490, justify="left").pack(anchor="w")
+
+    tk.Label(body, text="Full 5-Step Overview", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(4, 4))
     tips = [
-        "1. Pick a plain-English Goal in Step 1 (or resume a saved .smallerlm project).",
+        "1. Pick a plain-English Goal in Step 1 (or try the 30-second Guided Demo).",
         "2. Use Qwen/Qwen3-4B (Recommended Starter) — ungated, Apache 2.0, works across all 9 toolkits.",
-        "3. Need training data? Open Dataset Studio to turn a prompt or documents into clean JSONL (with automatic local PII scrubbing).",
-        "4. Run on your own computer, on serverless Cloud GPUs (HF Jobs, Modal, RunPod, SkyPilot), or export clean scripts only.",
-        "5. Test your finished model in Playground with live tok/s, Before vs. After Eval Scorecard, and Built-in Web Search MCP tools.",
+        "3. Need training data? Use the Sample Dataset button or Dataset Studio (with automatic local PII scrubbing).",
+        "4. Run on your own computer, on serverless Cloud GPUs, or export clean scripts only.",
+        "5. Test your finished model in Playground with live tok/s, Eval Scorecard, and Built-in Web Search.",
     ]
     for t in tips:
-        tk.Label(body, text=t, bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"], wraplength=480, justify="left").pack(anchor="w", pady=4)
+        tk.Label(body, text=t, bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"], wraplength=500, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=2)
 
-    ttk.Button(body, text="Close", style="Accent.TButton", command=win.destroy).pack(anchor="e", pady=(16, 0))
+    ttk.Button(body, text="Got It", style="Accent.TButton", command=win.destroy).pack(anchor="e", pady=(14, 0))
 
 
 def show_settings_dialog(parent: tk.Misc, state: AppState) -> None:

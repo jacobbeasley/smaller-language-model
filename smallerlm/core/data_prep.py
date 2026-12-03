@@ -86,3 +86,25 @@ def _normalize_record(obj: Dict[str, Any]) -> Dict[str, Any]:
             {"role": "assistant", "content": str(output)},
         ]
     }
+
+
+SAMPLE_ROWS: List[Dict[str, Any]] = [
+    {"messages": [{"role": "user", "content": "How do I reset my API key?"}, {"role": "assistant", "content": "Open Settings → API Keys, click Regenerate, and update your local environment variable."}]},
+    {"messages": [{"role": "user", "content": "Can I export my model to Ollama?"}, {"role": "assistant", "content": "Yes. Choose GGUF / Ollama as your Target Runtime in Step 3 or export from My Models & HF."}]},
+    {"messages": [{"role": "user", "content": "What does 2-Minute Smoke Test do?"}, {"role": "assistant", "content": "It runs 5 quick training steps to verify your model, dataset, and GPU setup before a full run."}]},
+    {"messages": [{"role": "user", "content": "Is my private data sent to an external server?"}, {"role": "assistant", "content": "No. Local training stays on your machine, and Dataset Studio scrubs PII locally before any cloud call."}]},
+    {"messages": [{"role": "user", "content": "Which starter model needs no login?"}, {"role": "assistant", "content": "Qwen/Qwen3-4B is ungated, Apache 2.0 licensed, and works out of the box without a Hugging Face token."}]},
+    {"messages": [{"role": "user", "content": "How do I test my trained model?"}, {"role": "assistant", "content": "Open Playground / Eval from the sidebar to chat, run A/B comparisons, or view the Eval Scorecard."}]},
+]
+
+
+def ensure_sample_dataset(target_dir: str | Path | None = None) -> str:
+    """Create a tiny built-in sample ChatML .jsonl dataset for zero-friction onboarding."""
+    out_dir = Path(target_dir) if target_dir is not None else (Path.home() / ".smallerlm" / "samples")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sample_path = out_dir / "sample_support.jsonl"
+    if not sample_path.exists():
+        with sample_path.open("w", encoding="utf-8") as f:
+            for row in SAMPLE_ROWS:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return str(sample_path)

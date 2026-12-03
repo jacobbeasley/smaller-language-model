@@ -6,10 +6,11 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 from typing import Dict
 
+from smallerlm.core.data_prep import ensure_sample_dataset
 from smallerlm.core.drivers import OPERATION_FACTORY
 from smallerlm.core.router import check_model_compatibility
 from smallerlm.core.state import AppState
-from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, InfoHint, ScrollableFrame, attach_tooltip, make_badge
 
 
 class StepInputsView(tk.Frame):
@@ -58,6 +59,7 @@ class StepInputsView(tk.Frame):
         hdr = tk.Frame(model_card, bg=model_card["bg"])
         hdr.pack(fill="x")
         tk.Label(hdr, text="Base Model (Hugging Face ID or Local Folder)", bg=model_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(side="left")
+        InfoHint(hdr, "The pre-trained model you will customize. Qwen/Qwen3-4B is recommended: free, ungated, and fast.").pack(side="left", padx=(4, 0))
         self.compat_badge_holder = tk.Frame(hdr, bg=model_card["bg"])
         self.compat_badge_holder.pack(side="right")
 
@@ -103,12 +105,23 @@ class StepInputsView(tk.Frame):
         dhdr = tk.Frame(data_card, bg=data_card["bg"])
         dhdr.pack(fill="x")
         tk.Label(dhdr, text="Training Dataset (.jsonl, .csv, .txt, or HF Dataset ID)", bg=data_card["bg"], fg=PALETTE["text_primary"], font=("Segoe UI", 10, "bold")).pack(side="left")
-        ttk.Button(
+        InfoHint(dhdr, "Examples that teach your model how to respond. Supports .jsonl (ChatML), .csv, .txt, or a Hugging Face dataset ID.").pack(side="left", padx=(4, 0))
+        build_ds_btn = ttk.Button(
             dhdr,
             text="Build a Dataset with AI →",
             style="Accent.TButton",
             command=lambda: self.state.set_active_view("dataset_studio"),
-        ).pack(side="right")
+        )
+        build_ds_btn.pack(side="right")
+        attach_tooltip(build_ds_btn, "Open Dataset Studio to turn a prompt or local documents into a clean training dataset.")
+        sample_btn = ttk.Button(
+            dhdr,
+            text="Use Sample Dataset",
+            style="Secondary.TButton",
+            command=self._use_sample_dataset,
+        )
+        sample_btn.pack(side="right", padx=(0, 8))
+        attach_tooltip(sample_btn, "Creates a built-in 6-row sample dataset so you can test the pipeline right away.")
 
         drow = tk.Frame(data_card, bg=data_card["bg"])
         drow.pack(fill="x", pady=(8, 0))
@@ -136,6 +149,11 @@ class StepInputsView(tk.Frame):
         ttk.Button(orow, text="Choose Folder...", style="Secondary.TButton", command=self._browse_output).pack(side="left", padx=(8, 0))
 
         self.refresh()
+
+    def _use_sample_dataset(self) -> None:
+        sample_path = ensure_sample_dataset()
+        self.dataset_var.set(sample_path)
+        self.state.update_project(dataset_path=sample_path)
 
     def _set_model(self, model_id: str) -> None:
         self.model_var.set(model_id)

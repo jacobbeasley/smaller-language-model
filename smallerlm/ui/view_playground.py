@@ -16,7 +16,7 @@ from smallerlm.core.inference.server_manager import LocalServerManager
 from smallerlm.core.mcp.client import MCPClient
 from smallerlm.core.mcp.config_store import MCPConfigStore
 from smallerlm.core.state import AppState
-from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, attach_tooltip, make_badge
 
 
 class PlaygroundView(tk.Frame):
@@ -71,9 +71,15 @@ class PlaygroundView(tk.Frame):
 
         r2 = tk.Frame(top, bg=top["bg"])
         r2.pack(fill="x", pady=(6, 0))
-        tk.Checkbutton(r2, text="Reasoning Mode (Qwen3 /think)", variable=self.think_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left", padx=(0, 14))
-        tk.Checkbutton(r2, text="Enable MCP Tools (Web Search)", variable=self.use_mcp_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left", padx=(0, 14))
-        tk.Checkbutton(r2, text="Ask before running tools", variable=self.ask_tools_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"]).pack(side="left")
+        think_cb = tk.Checkbutton(r2, text="Reasoning Mode (Qwen3 /think)", variable=self.think_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"])
+        think_cb.pack(side="left", padx=(0, 14))
+        attach_tooltip(think_cb, "Lets Qwen3 show step-by-step thinking before answering. Great for math, coding, and logic.")
+        mcp_cb = tk.Checkbutton(r2, text="Enable MCP Tools (Web Search)", variable=self.use_mcp_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"])
+        mcp_cb.pack(side="left", padx=(0, 14))
+        attach_tooltip(mcp_cb, "Allows the model to call connected MCP tools (like Web Search) to fetch live facts.")
+        ask_cb = tk.Checkbutton(r2, text="Ask before running tools", variable=self.ask_tools_var, bg=top["bg"], fg=PALETTE["text_primary"], selectcolor=PALETTE["select_bg"])
+        ask_cb.pack(side="left")
+        attach_tooltip(ask_cb, "Prompts for your confirmation before the model executes any external MCP tool call.")
 
         self.chat_box = tk.Text(root, bg=PALETTE["bg_card"], fg=PALETTE["text_primary"], font=("Segoe UI", 10), relief="flat", wrap="word", padx=12, pady=10)
         self.chat_box.pack(fill="both", expand=True, pady=(0, 8))

@@ -15,7 +15,7 @@ from smallerlm.core.dataset_studio.litellm_worker import generate_dataset
 from smallerlm.core.dataset_studio.pii_scrubber import scrub_pii
 from smallerlm.core.dataset_studio.recipes import RECIPE_METADATA
 from smallerlm.core.state import AppState, get_app_home
-from smallerlm.ui.theme import PALETTE, CardFrame, ScrollableFrame, make_badge
+from smallerlm.ui.theme import PALETTE, CardFrame, InfoHint, ScrollableFrame, attach_tooltip, make_badge
 
 
 class DatasetStudioView(tk.Frame):
@@ -150,9 +150,12 @@ class DatasetStudioView(tk.Frame):
         top = tk.Frame(root, bg=PALETTE["bg_canvas"])
         top.pack(fill="x", pady=(0, 8))
         tk.Label(top, text="Min Judge Score:", bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"]).pack(side="left")
+        InfoHint(top, "Each generated example is scored 0–5 by an LLM judge. Raise this to keep only high-quality rows.", bg=PALETTE["bg_canvas"]).pack(side="left")
         ttk.Spinbox(top, from_=0.0, to=5.0, increment=0.5, textvariable=self.min_score_var, width=5, command=self._refresh_table).pack(side="left", padx=(6, 14))
         tk.Label(top, text="Export Format:", bg=PALETTE["bg_canvas"], fg=PALETTE["text_muted"]).pack(side="left")
-        ttk.Combobox(top, textvariable=self.format_var, values=["chatml", "sharegpt", "dpo", "nemo"], state="readonly", width=12).pack(side="left", padx=(6, 14))
+        fmt_cb = ttk.Combobox(top, textvariable=self.format_var, values=["chatml", "sharegpt", "dpo", "nemo"], state="readonly", width=12)
+        fmt_cb.pack(side="left", padx=(6, 14))
+        attach_tooltip(fmt_cb, "ChatML is the standard format for Qwen3 and most trainers. Use DPO for preference pairs.")
         self.split_lbl = tk.Label(top, text="0 rows", bg=PALETTE["bg_canvas"], fg=PALETTE["text_primary"], font=("Segoe UI", 9, "bold"))
         self.split_lbl.pack(side="right")
 
@@ -171,7 +174,9 @@ class DatasetStudioView(tk.Frame):
         btm = tk.Frame(root, bg=PALETTE["bg_canvas"])
         btm.pack(fill="x", pady=(10, 0))
         ttk.Button(btm, text="Export 90/10 Train & Val", style="Secondary.TButton", command=self._export_split).pack(side="left")
-        ttk.Button(btm, text="Use in New Project →", style="Accent.TButton", command=self._use_in_project).pack(side="right")
+        use_btn = ttk.Button(btm, text="Use in New Project →", style="Accent.TButton", command=self._use_in_project)
+        use_btn.pack(side="right")
+        attach_tooltip(use_btn, "Exports the 90/10 split and returns you to Step 2 of the wizard with this dataset pre-selected.")
 
     def _on_recipe_changed(self) -> None:
         rid = self.recipe_var.get()
