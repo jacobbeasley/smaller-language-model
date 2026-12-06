@@ -1,6 +1,17 @@
 # SmallerLanguageModel (`smallerlm`)
 
+[![CI](https://github.com/jacobbeasley/smaller-language-model/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jacobbeasley/smaller-language-model/actions/workflows/ci.yml)
+[![Coverage](https://raw.githubusercontent.com/jacobbeasley/smaller-language-model/badges/coverage.svg)](https://github.com/jacobbeasley/smaller-language-model/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Dependencies: Zero](https://img.shields.io/badge/dependencies-zero%20(stdlib%20only)-brightgreen.svg)](pyproject.toml)
+
 Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting, and Testing Custom LLMs.
+
+> [!WARNING]
+> **Alpha Software**: `smallerlm` is currently in alpha. APIs, CLI flags, and workflows may change, and you may encounter rough edges.
+
+[![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-brightgreen?style=for-the-badge&logo=github)](https://github.com/jacobbeasley/smaller-language-model/releases)
 
 ![SmallerLanguageModel — Step 1: Goal](docs/screenshot.png)
 
@@ -18,19 +29,34 @@ Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting
 
 ![SmallerLanguageModel — Step 2: Model & Data](docs/screenshot_step2.png)
 
+## Prerequisites & Platform Notes
+
+- **Python 3.10+** (standard library only on the host; no `pip install` needed for core CLI/GUI).
+- **Linux Desktop GUI**: `tkinter` is required for `smallerlm-gui` (`sudo apt install python3-tk` on Debian/Ubuntu). CLI and `--daemon` mode work headless without `tkinter`.
+- **Isolated Driver Environments**: Heavy ML, cloud, and serving packages (PyTorch, Unsloth, NeMo, vLLM, LiteLLM, etc.) are installed on demand into isolated virtual environments under `~/.smallerlm/envs/`—keeping your host Python clean.
+
 ## Quick Start
 
 ```powershell
-# Launch in simulation mode (zero downloads, mocked hardware & builds)
-python main.py --mock
+# CLI (all drivers, pipelines, datasets, eval, serving)
+python main.py --help
+python main.py drivers list
+python main.py --mock hardware --json
+
+# Launch the Desktop GUI in simulation mode
+python main.py gui --mock
 ```
 
-Or install as a CLI command via `pipx` / `uv`:
+Or install as a CLI + GUI command via `pipx` / `uv`:
 
 ```powershell
 uv tool install .
-smallerlm --mock
+smallerlm --help
+smallerlm-gui --mock
 ```
+
+### Building Models with AI Coding Agents
+This repo includes an agent skill at [`.agents/skills/smallerlm-cli/SKILL.md`](.agents/skills/smallerlm-cli/SKILL.md) (and [`AGENTS.md`](AGENTS.md)) so AI coding agents can clone the repo and build, evaluate, and serve models entirely via the `smallerlm` CLI using `--json` and `--mock`.
 
 ## Extending with New Drivers
 
@@ -64,17 +90,15 @@ $env:RUN_REAL_DRIVERS="1"; python -m unittest tests/test_drivers_real.py -v
 
 ## Contributing
 
-Contributions are welcome! To contribute:
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before getting started.
 
-1. **Fork & Branch**: Fork the repository and create a feature branch (`git checkout -b feat/my-change`).
-2. **Keep the Host Dependency-Free**: Any code in `smallerlm/` outside isolated driver subprocesses must use **Python 3.10+ standard library only** (enforced automatically by `tests/test_mock_pipeline.py`).
-3. **Adding Drivers**: If you are adding a new ML operation, compute backend, or model serving runtime, copy `smallerlm/drivers/_template/` into its own folder and follow [CONTRIBUTING_DRIVERS.md](CONTRIBUTING_DRIVERS.md).
-4. **Test Locally**: Run the offline test suite and launch `--mock` mode before opening a PR:
-   ```powershell
-   python -m unittest discover -s tests -v
-   python main.py --mock
-   ```
-5. **Open a Pull Request**: Describe your changes clearly and include test output. All contributions are licensed under the [Apache License 2.0](LICENSE).
+- **General Contributions**: See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, the zero-dependency host rule, testing, and PR guidelines.
+- **Adding Drivers**: If you are adding a new ML operation, compute backend, or model serving runtime, copy `smallerlm/drivers/_template/` into its own folder and follow [CONTRIBUTING_DRIVERS.md](CONTRIBUTING_DRIVERS.md).
+- **Security**: To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
+
+## Acknowledgements
+
+`smallerlm` orchestrates and builds upon many open-source projects in the LLM ecosystem, including **Qwen3**, **Unsloth**, **LLaMA-Factory**, **NVIDIA NeMo & ModelOpt**, **Arcee DistillKit**, **vLLM & llm-compressor**, **HF AutoTrain**, **llama.cpp**, **Ollama**, **LiteLLM**, and **SkyPilot**.
 
 ## License
 
