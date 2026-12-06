@@ -14,7 +14,7 @@ def build() -> int:
     defaults_json = root / "smallerlm" / "config" / "defaults.json"
     builtin_search = root / "smallerlm" / "core" / "mcp" / "builtin_search.py"
     drivers_dir = root / "smallerlm" / "drivers"
-    entry = root / "main.py"
+    entry = root / "packaging" / "gui_entry.py"
 
     cmd = [
         sys.executable,
