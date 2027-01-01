@@ -16,6 +16,20 @@ def build() -> int:
     drivers_dir = root / "smallerlm" / "drivers"
     entry = root / "packaging" / "gui_entry.py"
 
+    hidden_imports = [
+        "base64",
+        "hmac",
+        "http.server",
+        "ipaddress",
+        "shlex",
+        "socket",
+        "tarfile",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request",
+        "weakref",
+        "smallerlm.core.mcp.builtin_search",
+    ]
     cmd = [
         sys.executable,
         "-m",
@@ -30,8 +44,10 @@ def build() -> int:
         f"{builtin_search}{sep}smallerlm/core/mcp",
         "--add-data",
         f"{drivers_dir}{sep}smallerlm/drivers",
-        str(entry),
     ]
+    for mod in hidden_imports:
+        cmd.extend(["--hidden-import", mod])
+    cmd.append(str(entry))
     print("Running:", " ".join(cmd))
     return subprocess.call(cmd, cwd=str(root))
 

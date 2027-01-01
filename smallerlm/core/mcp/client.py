@@ -33,7 +33,10 @@ class MCPClient:
         transport = self.cfg.get("transport", "stdio")
         if transport == "stdio":
             if self.cfg.get("builtin"):
-                cmd = [sys.executable, str(Path(__file__).resolve().parent / "builtin_search.py")]
+                if getattr(sys, "frozen", False):
+                    cmd = [sys.executable, "--run-builtin-mcp-search"]
+                else:
+                    cmd = [sys.executable, str(Path(__file__).resolve().parent / "builtin_search.py")]
             else:
                 cmd = [self.cfg["command"], *self.cfg.get("args", [])]
             env = os.environ.copy()

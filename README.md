@@ -35,7 +35,15 @@ Zero-Dependency Desktop GUI for Building Datasets, Training, Evaluating, Hosting
 - **Linux Desktop GUI**: `tkinter` is required for `smallerlm-gui` (`sudo apt install python3-tk` on Debian/Ubuntu). CLI and `--daemon` mode work headless without `tkinter`.
 - **Isolated Driver Environments**: Heavy ML, cloud, and serving packages (PyTorch, Unsloth, NeMo, vLLM, LiteLLM, etc.) are installed on demand into isolated virtual environments under `~/.smallerlm/envs/`—keeping your host Python clean.
 
-## Quick Start
+## Download & Install
+
+### Option 1: Standalone Desktop App (No Python Required)
+Download the latest pre-built bundle for **Windows**, **macOS**, or **Linux** from **[GitHub Releases](https://github.com/jacobbeasley/smaller-language-model/releases/latest)**:
+- **Windows**: `SmallerLanguageModel-windows.zip` → unzip and run `SmallerLanguageModel.exe`
+- **macOS**: `SmallerLanguageModel-macos.zip` → unzip and open `SmallerLanguageModel.app`
+- **Linux**: `SmallerLanguageModel-linux.tar.gz` → extract and run `./SmallerLanguageModel`
+
+### Option 2: Run from Source or Install CLI + GUI
 
 ```powershell
 # CLI (all drivers, pipelines, datasets, eval, serving)
@@ -47,7 +55,7 @@ python main.py --mock hardware --json
 python main.py gui --mock
 ```
 
-Or install as a CLI + GUI command via `pipx` / `uv`:
+Or install as a CLI + GUI command via `pipx` / `uv` / `pip`:
 
 ```powershell
 uv tool install .
