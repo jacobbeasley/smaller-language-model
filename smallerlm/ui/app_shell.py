@@ -155,27 +155,39 @@ class AppShell:
 
     def _refresh_hf_badge_async(self) -> None:
         import threading as _threading
+        import weakref as _weakref
+
+        if self.state.mock_mode:
+            return
+        shell_ref = _weakref.ref(self)
+        secrets = self.secrets
 
         def _probe() -> None:
             try:
-                st = self.secrets.probe_hf_auth()
+                st = secrets.probe_hf_auth()
             except Exception:
                 st = {"status": "disconnected"}
             connected = st.get("status") == "connected"
+            shell = shell_ref()
+            if shell is None:
+                return
 
             def _apply() -> None:
-                if hasattr(self, "hf_badge") and self.hf_badge.winfo_exists():
-                    self.hf_badge.configure(
+                sh = shell_ref()
+                if sh is not None and hasattr(sh, "hf_badge") and sh.hf_badge.winfo_exists():
+                    sh.hf_badge.configure(
                         text="HF ● Connected" if connected else "HF ○ Sign In",
                         bg=PALETTE["success_soft"] if connected else PALETTE["bg_card"],
                         fg=PALETTE["success"] if connected else PALETTE["text_muted"],
                     )
 
             try:
-                if self.root.winfo_exists():
-                    self.root.after(0, _apply)
+                if shell.root.winfo_exists():
+                    shell.root.after(0, _apply)
             except (tk.TclError, RuntimeError):
                 pass
+            finally:
+                shell = None
 
         _threading.Thread(target=_probe, daemon=True).start()
 
