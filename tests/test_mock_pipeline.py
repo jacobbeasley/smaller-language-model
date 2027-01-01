@@ -29,6 +29,10 @@ from smallerlm.ui.app_shell import AppShell
 
 
 class TestMockPipeline(unittest.TestCase):
+    def tearDown(self) -> None:
+        import gc
+        gc.collect()
+
     def test_zero_third_party_host_imports(self) -> None:
         """Verify all host modules in smallerlm/ only import stdlib or smallerlm.*."""
         pkg_root = Path(__file__).resolve().parent.parent / "smallerlm"

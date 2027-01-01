@@ -102,12 +102,16 @@ class AppShell:
                 self.runner.stop()
             except Exception:
                 pass
-        for view in self._views.values():
+        for view in list(self._views.values()):
             if hasattr(view, "cleanup"):
                 try:
                     view.cleanup()  # type: ignore[attr-defined]
                 except Exception:
                     pass
+        self._views.clear()
+        self._shell_frames.clear()
+        self._sidebar_buttons.clear()
+        self._sidebar_bars.clear()
         try:
             self.root.destroy()
         except tk.TclError:

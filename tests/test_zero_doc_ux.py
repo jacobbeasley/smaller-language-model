@@ -20,6 +20,10 @@ from smallerlm.ui.view_projects import ProjectsView
 
 
 class TestZeroDocUX(unittest.TestCase):
+    def tearDown(self) -> None:
+        import gc
+        gc.collect()
+
     def test_ensure_sample_dataset_creates_valid_chatml(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(ensure_sample_dataset(tmp))

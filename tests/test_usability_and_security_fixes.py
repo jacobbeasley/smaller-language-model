@@ -204,6 +204,10 @@ class TestDriverFixesAndExperimentalFlags(unittest.TestCase):
 
 
 class TestDesktopGuiFixes(unittest.TestCase):
+    def tearDown(self) -> None:
+        import gc
+        gc.collect()
+
     def test_daemon_view_cleanup_stops_daemon_attribute(self) -> None:
         import tkinter as tk
         from smallerlm.ui.view_daemon import DaemonView
