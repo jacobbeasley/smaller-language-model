@@ -1,0 +1,13 @@
+{
+  "id": "local",
+  "display_name": "My Computer (Local)",
+  "category": "compute",
+  "description": "Isolated local venv/uv or Docker (--gpus all) execution.",
+  "driver_class": "Driver",
+  "priority": 10,
+  "gpu_tiers": {
+    "starter": { "gpu": "Local GPU / CPU", "vram_gb": 24, "tflops_bf16": 60, "hourly_usd": 0.0 },
+    "pro": { "gpu": "Local GPU / CPU", "vram_gb": 80, "tflops_bf16": 165, "hourly_usd": 0.0 },
+    "powerhouse": { "gpu": "Local Multi-GPU", "vram_gb": 320, "tflops_bf16": 330, "hourly_usd": 0.0 }
+  }
+}

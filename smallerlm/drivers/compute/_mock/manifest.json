@@ -1,0 +1,12 @@
+{
+  "id": "_mock",
+  "display_name": "Mock Compute Driver",
+  "category": "compute",
+  "description": "Deterministic mock compute backend for app-level tests.",
+  "driver_class": "Driver",
+  "priority": 999,
+  "mock_only": true,
+  "gpu_tiers": {
+    "starter": { "gpu": "Mock-GPU", "hourly_usd": 0.0 }
+  }
+}

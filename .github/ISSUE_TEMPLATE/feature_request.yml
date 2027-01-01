@@ -1,0 +1,34 @@
+name: Feature Request
+description: Suggest a new feature, ML operation driver, compute backend, or serving runtime
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "New ML Operation / Compute / Serving Driver"
+        - "CLI / Daemon / MCP API"
+        - "Desktop GUI"
+        - "Dataset Studio / Evaluation"
+        - "Documentation"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What problem does this solve or what workflow would it enable?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should it work? Remember that core `smallerlm/` modules must remain Python 3.10+ stdlib-only (heavy packages belong in isolated driver venvs).
+    validations:
+      required: true

@@ -1,0 +1,13 @@
+{
+  "id": "ollama",
+  "display_name": "Ollama (Local Daemon)",
+  "category": "serving",
+  "description": "Connects to local Ollama OpenAI-compatible endpoint (http://localhost:11434/v1).",
+  "driver_class": "Driver",
+  "priority": 20,
+  "supports_gguf": true,
+  "supports_safetensors": false,
+  "supports_tool_calling": true,
+  "default_port": 11434,
+  "cli_binary": "ollama"
+}

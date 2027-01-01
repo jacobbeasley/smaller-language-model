@@ -1,0 +1,17 @@
+{
+  "id": "modelopt",
+  "display_name": "NVIDIA ModelOpt",
+  "category": "operations",
+  "description": "NVIDIA ModelOpt PTQ / FP8 / AWQ quantization.",
+  "driver_class": "Driver",
+  "priority": 20,
+  "stage_order": 3,
+  "operations": ["quantize"],
+  "supported_goals": ["shrink_rebuild", "smaller_faster"],
+  "requires_dense_arch": false,
+  "requires_gpu": true,
+  "env_name": "env_modelopt",
+  "env_tier": "Tier 5: ML Toolkits",
+  "env_packages": ["torch", "nvidia-modelopt[hf]", "transformers", "datasets", "accelerate"],
+  "probe_import": "modelopt"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "llama_server",
+  "display_name": "llama.cpp (llama-server)",
+  "category": "serving",
+  "description": "Local GGUF inference server with native --jinja tool calling.",
+  "driver_class": "Driver",
+  "priority": 10,
+  "supports_gguf": true,
+  "supports_safetensors": false,
+  "supports_tool_calling": true,
+  "default_port": 8080,
+  "cli_binary": "llama-server"
+}

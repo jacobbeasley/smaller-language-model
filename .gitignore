@@ -1,0 +1,57 @@
+# Python & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Virtual & isolated dependency-manager environments
+.venv/
+venv/
+envs/
+env_*/
+.uv/
+.smallerlm/
+
+# Model weights, checkpoints & downloaded artifacts
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.h5
+models/
+datasets/
+outputs/
+runs/
+reports/
+
+# Secrets & local workspace/draft state
+secrets.json
+project.smallerlm.json
+draft.jsonl
+mcp.json
+
+# Environment, key/certificate & log files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.log
+
+# OS temp files
+.DS_Store
+Thumbs.db

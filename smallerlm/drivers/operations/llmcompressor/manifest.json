@@ -1,0 +1,17 @@
+{
+  "id": "llmcompressor",
+  "display_name": "vLLM llm-compressor",
+  "category": "operations",
+  "description": "vLLM llm-compressor (FP8, W4A16, SparseGPT).",
+  "driver_class": "Driver",
+  "priority": 10,
+  "stage_order": 1,
+  "operations": ["quantize"],
+  "supported_goals": ["smaller_faster"],
+  "requires_dense_arch": false,
+  "requires_gpu": true,
+  "env_name": "env_llmcompressor",
+  "env_tier": "Tier 5: ML Toolkits",
+  "env_packages": ["torch", "llmcompressor", "transformers", "datasets", "accelerate"],
+  "probe_import": "llmcompressor"
+}

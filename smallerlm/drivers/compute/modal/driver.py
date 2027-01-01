@@ -1,0 +1,256 @@
+"""Modal.com Serverless GPU Compute Driver."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+from typing import Any, Callable, Dict, Optional
+import urllib.request
+
+from smallerlm.config.schema import ComputeSpec, StageBundle, StageResult
+from smallerlm.core.drivers import BaseComputeDriver
+from smallerlm.core.env_manager import EnvManager, get_all_env_specs
+from smallerlm.core.estimator import load_estimator_config
+from smallerlm.core.secrets import SecretStore
+from smallerlm.core.state import get_app_home
+
+
+def _modal_pricing_cache_path() -> Path:
+    return get_app_home() / "modal_pricing.json"
+
+
+def refresh_modal_pricing(timeout: float = 5.0) -> Dict[str, Any]:
+    """Fetch modal.com/pricing (best-effort) and cache parsed GPU hourly rates."""
+    try:
+        req = urllib.request.Request(
+            "https://modal.com/pricing",
+            headers={"User-Agent": "SmallerLanguageModel/0.1"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        parsed: Dict[str, float] = {}
+        for gpu_id in ("T4", "L4", "A10", "L40S", "A100-40GB", "A100-80GB", "H100", "H200"):
+            m = re.search(rf"{re.escape(gpu_id)}[^\$]{{0,120}}\$(\d+\.\d{{2,6}})", html)
+            if m:
+                val = float(m.group(1))
+                # If per-second rate (< 0.05), convert to hourly
+                parsed[gpu_id] = round(val * 3600.0, 2) if val < 0.05 else round(val, 2)
+        if parsed:
+            _modal_pricing_cache_path().write_text(json.dumps({"gpu_hourly_usd": parsed}, indent=2), encoding="utf-8")
+            return {"ok": True, "updated": parsed}
+        return {"ok": False, "error": "Could not parse GPU rates from modal.com/pricing; using bundled catalog."}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+class Driver(BaseComputeDriver):
+    def __init__(self) -> None:
+        self._secrets = SecretStore()
+        self._env_mgr = EnvManager()
+        self._dashboard_url: Optional[str] = None
+        self._proc: Optional[subprocess.Popen[str]] = None
+        self._cancelled = False
+
+    def resolve_gpu(self, gpu_tier: str) -> Dict[str, Any]:
+        info = super().resolve_gpu(gpu_tier)
+        cache_path = _modal_pricing_cache_path()
+        if cache_path.exists():
+            try:
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                overrides = cached.get("gpu_tiers") or {}
+                if isinstance(overrides, dict) and gpu_tier in overrides and isinstance(overrides[gpu_tier], dict):
+                    info.update(overrides[gpu_tier])
+                gpu_hourly = cached.get("gpu_hourly_usd") or {}
+                gpu_name = str(info.get("gpu", ""))
+                if isinstance(gpu_hourly, dict) and gpu_name in gpu_hourly:
+                    info["hourly_usd"] = float(gpu_hourly[gpu_name])
+            except Exception:
+                pass
+        return info
+
+    def check_auth(self) -> Dict[str, str]:
+        tok_id = self._secrets.get("MODAL_TOKEN_ID")
+        tok_sec = self._secrets.get("MODAL_TOKEN_SECRET")
+        if tok_id and tok_sec:
+            return {"status": "connected", "detail": "Modal token ID & secret configured"}
+        if tok_id:
+            return {"status": "disconnected", "detail": "Missing MODAL_TOKEN_SECRET"}
+        return {"status": "disconnected", "detail": "Missing MODAL_TOKEN_ID / MODAL_TOKEN_SECRET"}
+
+    def estimate_cost(self, bundle: StageBundle, spec: ComputeSpec) -> float:
+        info = self.resolve_gpu(spec.gpu_tier)
+        cfg = load_estimator_config()
+        hours = max(1.0 / 60.0, bundle.estimated_minutes / 60.0)
+        hourly_total = float(info.get("hourly_usd", 0.0)) + max(0.0, cfg.modal_container_overhead_hourly_usd)
+        return round(hourly_total * hours, 2)
+
+    def export_dry_run(self, bundle: StageBundle, spec: ComputeSpec, dest_dir: Path) -> Dict[str, Path]:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        written: Dict[str, Path] = {}
+        for rel_path, content in bundle.files.items():
+            p = dest_dir / rel_path
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(self._secrets.redact_text(content), encoding="utf-8")
+            written[rel_path] = p
+
+        info = self.resolve_gpu(spec.gpu_tier)
+        gpu = info.get("gpu", "A10G")
+        timeout_sec = max(120, spec.timeout_minutes * 60)
+        cmd_list = repr(bundle.command)
+        env_spec = get_all_env_specs().get(bundle.env_name) if bundle.env_name else None
+        pip_pkgs = list(env_spec.packages) if env_spec and env_spec.packages else ["transformers", "accelerate", "datasets"]
+        pkgs_args = ", ".join(repr(p) for p in pip_pkgs)
+        runner_py = (
+            "\"\"\"Secret-free Modal runner generated by SmallerLanguageModel.\"\"\"\n"
+            "import os\n"
+            "from pathlib import Path\n"
+            "import subprocess\n"
+            "import modal\n\n"
+            "app = modal.App('smallerlm-stage')\n"
+            "vol = modal.Volume.from_name('smallerlm-outputs', create_if_missing=True)\n"
+            "image = (\n"
+            f"    modal.Image.debian_slim(python_version='3.11').pip_install({pkgs_args})\n"
+            "    .add_local_dir(str(Path(__file__).resolve().parent), remote_path='/workspace')\n"
+            ")\n"
+            "secrets = [modal.Secret.from_dict({'HF_TOKEN': os.environ['HF_TOKEN']})] if os.environ.get('HF_TOKEN') else []\n\n"
+            f"@app.function(image=image, gpu={gpu!r}, timeout={timeout_sec}, volumes={{'/outputs': vol}}, secrets=secrets)\n"
+            "def run_stage():\n"
+            "    os.chdir('/workspace')\n"
+            f"    subprocess.run({cmd_list}, check=True)\n"
+            "    vol.commit()\n\n"
+            "@app.local_entrypoint()\n"
+            "def main():\n"
+            "    call = run_stage.spawn()\n"
+            "    print('Dashboard:', call.get_dashboard_url())\n"
+            "    call.get()\n"
+        )
+        m_path = dest_dir / "modal_runner.py"
+        m_path.write_text(runner_py, encoding="utf-8")
+        written["modal_runner.py"] = m_path
+        return written
+
+    def run_stage(
+        self,
+        bundle: StageBundle,
+        spec: ComputeSpec,
+        workdir: Path,
+        log_cb: Callable[[str], None],
+        mock: bool = False,
+    ) -> StageResult:
+        self._cancelled = False
+        t0 = time.monotonic()
+        self.export_dry_run(bundle, spec, workdir)
+        self._dashboard_url = "https://modal.com/apps"
+        if mock:
+            info = self.resolve_gpu(spec.gpu_tier)
+            log_cb(f"[Modal | {bundle.adapter_name}] Spawning GPU={info.get('gpu')}...")
+            time.sleep(0.2)
+            return StageResult(
+                stage_id=bundle.stage_id,
+                stage_name=bundle.stage_name,
+                adapter_name=bundle.adapter_name,
+                provider_name=self.name,
+                status="completed",
+                elapsed_seconds=round(time.monotonic() - t0, 2),
+                estimated_cost_usd=self.estimate_cost(bundle, spec),
+                output_path=bundle.output_dir,
+                dashboard_url=self._dashboard_url,
+            )
+
+        auth = self.check_auth()
+        if auth.get("status") != "connected":
+            return StageResult(
+                stage_id=bundle.stage_id,
+                stage_name=bundle.stage_name,
+                adapter_name=bundle.adapter_name,
+                provider_name=self.name,
+                status="failed",
+                elapsed_seconds=round(time.monotonic() - t0, 2),
+                error_message=f"{auth.get('detail', 'Modal auth missing')}. modal_runner.py was generated.",
+            )
+
+        modal_bin = self._env_mgr.resolve_cli("env_cloud_modal", "modal")
+        env = os.environ.copy()
+        for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET", "HF_TOKEN"):
+            val = self._secrets.get(k)
+            if val:
+                env[k] = val
+        log_cb(f"[Modal | {bundle.adapter_name}] Running `modal run modal_runner.py`...")
+        try:
+            self._proc = subprocess.Popen(
+                [modal_bin, "run", str(workdir / "modal_runner.py")],
+                cwd=str(workdir),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=env,
+            )
+            assert self._proc.stdout is not None
+            for line in self._proc.stdout:
+                if self._cancelled:
+                    self.cancel()
+                    break
+                stripped = line.rstrip()
+                if stripped.startswith("Dashboard:"):
+                    self._dashboard_url = stripped.split(":", 1)[1].strip() or self._dashboard_url
+                log_cb(self._secrets.redact_text(f"[Modal] {stripped}"))
+            rc = self._proc.wait()
+            status = "cancelled" if self._cancelled else ("completed" if rc == 0 else "failed")
+            return StageResult(
+                stage_id=bundle.stage_id,
+                stage_name=bundle.stage_name,
+                adapter_name=bundle.adapter_name,
+                provider_name=self.name,
+                status=status,
+                elapsed_seconds=round(time.monotonic() - t0, 2),
+                estimated_cost_usd=self.estimate_cost(bundle, spec),
+                output_path=bundle.output_dir,
+                dashboard_url=self._dashboard_url,
+                error_message="" if rc == 0 else f"modal run exited with code {rc}",
+            )
+        except FileNotFoundError:
+            return StageResult(
+                stage_id=bundle.stage_id,
+                stage_name=bundle.stage_name,
+                adapter_name=bundle.adapter_name,
+                provider_name=self.name,
+                status="failed",
+                elapsed_seconds=round(time.monotonic() - t0, 2),
+                error_message="Install 'env_cloud_modal' for live Modal execution. modal_runner.py was generated.",
+            )
+        except Exception as exc:
+            return StageResult(
+                stage_id=bundle.stage_id,
+                stage_name=bundle.stage_name,
+                adapter_name=bundle.adapter_name,
+                provider_name=self.name,
+                status="failed",
+                elapsed_seconds=round(time.monotonic() - t0, 2),
+                error_message=str(exc),
+            )
+        finally:
+            if self._proc is not None and self._proc.poll() is None:
+                self.cancel()
+            if self._proc is not None and self._proc.stdout is not None:
+                try:
+                    self._proc.stdout.close()
+                except Exception:
+                    pass
+            self._proc = None
+
+    def cancel(self) -> None:
+        self._cancelled = True
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._proc.terminate()
+            except Exception:
+                pass
+
+    def get_dashboard_url(self) -> Optional[str]:
+        return self._dashboard_url

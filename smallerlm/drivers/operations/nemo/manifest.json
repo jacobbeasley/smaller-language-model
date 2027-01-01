@@ -1,0 +1,19 @@
+{
+  "id": "nemo",
+  "display_name": "NVIDIA NeMo",
+  "category": "operations",
+  "description": "NVIDIA NeMo distillation & recovery (Docker recommended).",
+  "driver_class": "Driver",
+  "priority": 20,
+  "experimental": true,
+  "stage_order": 2,
+  "operations": ["distill"],
+  "supported_goals": ["shrink_rebuild", "clone_brain"],
+  "requires_dense_arch": false,
+  "requires_gpu": true,
+  "docker_image": "nvcr.io/nvidia/nemo:25.04",
+  "env_name": "env_nemo",
+  "env_tier": "Tier 5: ML Toolkits",
+  "env_packages": ["torch", "nemo_toolkit[all]", "transformers", "datasets", "accelerate"],
+  "probe_import": "nemo"
+}

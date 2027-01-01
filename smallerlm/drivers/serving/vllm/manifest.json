@@ -1,0 +1,18 @@
+{
+  "id": "vllm",
+  "display_name": "vLLM (vllm serve)",
+  "category": "serving",
+  "description": "High-throughput Safetensors / FP8 / AWQ serving via vLLM.",
+  "driver_class": "Driver",
+  "priority": 30,
+  "experimental": true,
+  "supports_gguf": false,
+  "supports_safetensors": true,
+  "supports_tool_calling": true,
+  "default_port": 8000,
+  "cli_binary": "vllm",
+  "env_name": "env_vllm",
+  "env_tier": "Tier 4: Serving Runtimes",
+  "env_packages": ["torch", "vllm"],
+  "probe_import": "vllm"
+}

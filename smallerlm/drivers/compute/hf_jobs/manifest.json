@@ -1,0 +1,26 @@
+{
+  "id": "hf_jobs",
+  "display_name": "Hugging Face Jobs",
+  "category": "compute",
+  "description": "Serverless GPU jobs via `hf jobs run` with direct HF Hub checkpoint sync.",
+  "driver_class": "Driver",
+  "priority": 20,
+  "experimental": true,
+  "env_name": "env_cloud_hf",
+  "env_tier": "Tier 3: Cloud & Hub CLIs",
+  "env_packages": ["huggingface_hub[cli]"],
+  "cli_binary": "hf",
+  "probe_import": "huggingface_hub",
+  "auth_env_vars": [
+    {
+      "env_key": "HF_TOKEN",
+      "label": "Hugging Face (Hub & Jobs)",
+      "description": "Model/Dataset uploads + hf jobs GPU runs"
+    }
+  ],
+  "gpu_tiers": {
+    "starter": { "flavor": "a10g-small", "vram_gb": 24, "tflops_bf16": 125, "hourly_usd": 1.05 },
+    "pro": { "flavor": "a100-large", "vram_gb": 80, "tflops_bf16": 312, "hourly_usd": 3.50 },
+    "powerhouse": { "flavor": "a100x4", "vram_gb": 320, "tflops_bf16": 1248, "hourly_usd": 14.00 }
+  }
+}

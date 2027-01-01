@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation & Guides
+    url: https://github.com/jacobbeasley/smaller-language-model/blob/main/docs/README.md
+    about: 5-minute visual tour, CLI guide, and architecture docs.
+  - name: Contributing a Driver
+    url: https://github.com/jacobbeasley/smaller-language-model/blob/main/CONTRIBUTING_DRIVERS.md
+    about: Guide for adding self-contained operation, compute, or serving drivers.

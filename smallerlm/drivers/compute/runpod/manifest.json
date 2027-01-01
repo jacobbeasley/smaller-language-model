@@ -1,0 +1,25 @@
+{
+  "id": "runpod",
+  "display_name": "RunPod",
+  "category": "compute",
+  "description": "On-demand GPU Pods & Serverless v2 via runpod>=2.",
+  "driver_class": "Driver",
+  "priority": 40,
+  "experimental": true,
+  "env_name": "env_cloud_runpod",
+  "env_tier": "Tier 3: Cloud & Hub CLIs",
+  "env_packages": ["runpod>=2.0.0"],
+  "probe_import": "runpod",
+  "auth_env_vars": [
+    {
+      "env_key": "RUNPOD_API_KEY",
+      "label": "RunPod",
+      "description": "On-demand GPU Pods & Serverless v2"
+    }
+  ],
+  "gpu_tiers": {
+    "starter": { "gpu": "NVIDIA RTX 4090", "vram_gb": 24, "tflops_bf16": 165, "hourly_usd": 0.69 },
+    "pro": { "gpu": "NVIDIA A100 80GB PCIe", "vram_gb": 80, "tflops_bf16": 312, "hourly_usd": 1.64 },
+    "powerhouse": { "gpu": "4x NVIDIA H100 80GB", "vram_gb": 320, "tflops_bf16": 3956, "hourly_usd": 11.96 }
+  }
+}

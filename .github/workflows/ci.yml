@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Xvfb and Tk on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-tk
+
+      - name: Run offline test suite (Linux with Xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m unittest discover -s tests -v
+
+      - name: Run offline test suite
+        if: runner.os != 'Linux'
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI mock smoke check
+        run: python main.py --mock hardware --json
+
+  coverage:
+    name: Coverage Report & Badge
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Xvfb and coverage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-tk
+          python -m pip install --upgrade coverage
+
+      - name: Run test suite with coverage
+        run: |
+          xvfb-run -a coverage run --source=smallerlm -m unittest discover -s tests
+          coverage report -m
+          coverage json -o coverage.json
+
+      - name: Publish coverage summary
+        run: |
+          {
+            echo "## Test Coverage Summary"
+            echo ""
+            coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate coverage.svg
+        if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        run: |
+          python - <<'EOF'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("coverage.json").read_text(encoding="utf-8"))
+          pct = round(data["totals"]["percent_covered"])
+
+          if pct >= 80:
+              color = "#4c1"
+          elif pct >= 60:
+              color = "#97ca00"
+          elif pct >= 40:
+              color = "#dfb317"
+          else:
+              color = "#e05d44"
+
+          label = "coverage"
+          value = f"{pct}%"
+          lw = 62
+          vw = 44 if len(value) <= 3 else 50
+          tw = lw + vw
+
+          svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{tw}" height="20" role="img" aria-label="{label}: {value}">
+            <title>{label}: {value}</title>
+            <linearGradient id="s" x2="0" y2="100%">
+              <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+              <stop offset="1" stop-opacity=".1"/>
+            </linearGradient>
+            <clipPath id="r">
+              <rect width="{tw}" height="20" rx="3" fill="#fff"/>
+            </clipPath>
+            <g clip-path="url(#r)">
+              <rect width="{lw}" height="20" fill="#555"/>
+              <rect x="{lw}" width="{vw}" height="20" fill="{color}"/>
+              <rect width="{tw}" height="20" fill="url(#s)"/>
+            </g>
+            <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+              <text aria-hidden="true" x="{lw * 5}" y="150" fill="#010101" fill-opacity=".3" transform="scale(.1)">{label}</text>
+              <text x="{lw * 5}" y="140" transform="scale(.1)">{label}</text>
+              <text aria-hidden="true" x="{(lw + vw / 2) * 10:.0f}" y="150" fill="#010101" fill-opacity=".3" transform="scale(.1)">{value}</text>
+              <text x="{(lw + vw / 2) * 10:.0f}" y="140" transform="scale(.1)">{value}</text>
+            </g>
+          </svg>'''
+
+          Path("/tmp/coverage.svg").write_text(svg, encoding="utf-8")
+          EOF
+
+      - name: Push coverage.svg to badges branch
+        if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        run: |
+          rm -f coverage.json .coverage
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin badges >/dev/null 2>&1; then
+            git fetch origin badges
+            git checkout -B badges origin/badges
+          else
+            git checkout --orphan badges
+            git rm -rf --ignore-unmatch .
+          fi
+
+          cp /tmp/coverage.svg coverage.svg
+          git add coverage.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update coverage badge"
+            git push origin badges
+          fi

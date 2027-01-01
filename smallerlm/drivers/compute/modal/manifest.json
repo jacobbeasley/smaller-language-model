@@ -1,0 +1,37 @@
+{
+  "id": "modal",
+  "display_name": "Modal.com",
+  "category": "compute",
+  "description": "Serverless A10G / A100 / H100 containers via Modal.",
+  "driver_class": "Driver",
+  "priority": 30,
+  "experimental": true,
+  "env_name": "env_cloud_modal",
+  "env_tier": "Tier 3: Cloud & Hub CLIs",
+  "env_packages": ["modal"],
+  "cli_binary": "modal",
+  "probe_import": "modal",
+  "auth_env_vars": [
+    {
+      "env_key": "MODAL_TOKEN_ID",
+      "label": "Modal.com",
+      "description": "Serverless A10G / A100 / H100 containers"
+    }
+  ],
+  "gpu_tiers": {
+    "starter": { "gpu": "A10", "vram_gb": 24, "tflops_bf16": 125, "hourly_usd": 0.99, "per_second_usd": 0.000275 },
+    "pro": { "gpu": "A100-80GB", "vram_gb": 80, "tflops_bf16": 312, "hourly_usd": 2.69, "per_second_usd": 0.000747 },
+    "powerhouse": { "gpu": "H100:4", "vram_gb": 320, "tflops_bf16": 3956, "hourly_usd": 17.16, "per_second_usd": 0.004768 }
+  },
+  "modal_gpu_catalog": [
+    { "gpu": "T4", "vram_gb": 16, "tflops_bf16": 65, "hourly_usd": 0.54, "per_second_usd": 0.000150 },
+    { "gpu": "L4", "vram_gb": 24, "tflops_bf16": 121, "hourly_usd": 0.74, "per_second_usd": 0.000206 },
+    { "gpu": "A10", "vram_gb": 24, "tflops_bf16": 125, "hourly_usd": 0.99, "per_second_usd": 0.000275 },
+    { "gpu": "L40S", "vram_gb": 48, "tflops_bf16": 362, "hourly_usd": 1.99, "per_second_usd": 0.000553 },
+    { "gpu": "A100-40GB", "vram_gb": 40, "tflops_bf16": 312, "hourly_usd": 2.19, "per_second_usd": 0.000608 },
+    { "gpu": "A100-80GB", "vram_gb": 80, "tflops_bf16": 312, "hourly_usd": 2.69, "per_second_usd": 0.000747 },
+    { "gpu": "H100", "vram_gb": 80, "tflops_bf16": 989, "hourly_usd": 4.29, "per_second_usd": 0.001192 },
+    { "gpu": "H200", "vram_gb": 141, "tflops_bf16": 989, "hourly_usd": 4.99, "per_second_usd": 0.001386 },
+    { "gpu": "H100:4", "vram_gb": 320, "tflops_bf16": 3956, "hourly_usd": 17.16, "per_second_usd": 0.004768 }
+  ]
+}

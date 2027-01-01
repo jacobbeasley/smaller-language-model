@@ -1,0 +1,389 @@
+{
+  "app": {
+    "name": "SmallerLanguageModel",
+    "package": "smallerlm",
+    "version": "0.1.0",
+    "creator_name": "Jacob Beasley",
+    "creator_url": "https://github.com/jacobbeasley",
+    "min_width": 1140,
+    "min_height": 760
+  },
+  "default_model_id": "Qwen/Qwen3-4B",
+  "ci_test_model_id": "Qwen/Qwen3-0.6B",
+  "models": [
+    {
+      "id": "Qwen/Qwen3-4B",
+      "label": "Qwen/Qwen3-4B (Recommended Starter)",
+      "gguf_repo": "Qwen/Qwen3-4B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.5,
+      "tier": "recommended_default",
+      "description": "Pure 4.0B dense Transformer (36 layers, GQA) with /think & /no_think modes and native MCP/function calling. Works across all 9 ML toolkits."
+    },
+    {
+      "id": "Qwen/Qwen3-0.6B",
+      "label": "Qwen/Qwen3-0.6B (Fast Integration Test)",
+      "gguf_repo": "Qwen/Qwen3-0.6B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 0.6,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 32768,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 4,
+      "gguf_size_gb": 0.5,
+      "tier": "ci_integration",
+      "description": "Ultra-fast 0.6B dense Qwen3 architecture for CPU/cheap-GPU integration tests, pruning, SFT, GGUF export, and MCP tool calling."
+    },
+    {
+      "id": "Qwen/Qwen3.5-4B",
+      "label": "Qwen/Qwen3.5-4B (Hybrid Multimodal)",
+      "gguf_repo": "Qwen/Qwen3.5-4B-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "hybrid_multimodal",
+      "native_context": 32768,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": true,
+      "vram_qlora_gb": 14,
+      "gguf_size_gb": 2.8,
+      "tier": "starter_alternative",
+      "description": "Next-gen multimodal hybrid architecture (Gated DeltaNet + Vision). Great for Unsloth, vLLM, and llama.cpp."
+    },
+    {
+      "id": "google/gemma-4-e4b",
+      "label": "google/gemma-4-e4b (Edge Function Calling)",
+      "gguf_repo": "google/gemma-4-e4b-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 4.0,
+      "license": "Apache-2.0",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 32768,
+      "max_context_yarn": 32768,
+      "tool_calling": true,
+      "thinking_modes": false,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.6,
+      "tier": "starter_alternative",
+      "description": "Edge-optimized 4B model with native function calling and structured JSON output."
+    },
+    {
+      "id": "microsoft/Phi-4-mini-instruct",
+      "label": "microsoft/Phi-4-mini-instruct (3.8B Reasoning)",
+      "gguf_repo": "microsoft/Phi-4-mini-instruct-GGUF",
+      "gguf_quant": "Q4_K_M",
+      "params_b": 3.8,
+      "license": "MIT",
+      "gated": false,
+      "arch_type": "dense_transformer",
+      "native_context": 131072,
+      "max_context_yarn": 131072,
+      "tool_calling": true,
+      "thinking_modes": false,
+      "vram_qlora_gb": 12,
+      "gguf_size_gb": 2.4,
+      "tier": "starter_alternative",
+      "description": "Compact 3.8B MIT-licensed reasoning specialist."
+    }
+  ],
+  "qwen3_sampling": {
+    "think": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20
+    },
+    "no_think": {
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20
+    }
+  },
+  "goals": [
+    {
+      "id": "shrink_rebuild",
+      "title": "1. Shrink & Rebuild a Giant Model",
+      "subtitle": "Prune layers/width, distill knowledge back, and quantize for fast deployment.",
+      "stages": ["Shrink (Prune)", "Distill", "Quantize"]
+    },
+    {
+      "id": "teach_data",
+      "title": "2. Teach an Existing Model My Data",
+      "subtitle": "Fine-tune a starter model on your custom prompts, docs, or MCP tool traces.",
+      "stages": ["Data Prep", "Fine-Tune", "Merge & Export"]
+    },
+    {
+      "id": "clone_brain",
+      "title": "3. Clone a Smart Model's Brain",
+      "subtitle": "Capture logits or responses from a large teacher model and distill into a small student.",
+      "stages": ["Logit Capture", "Distill"]
+    },
+    {
+      "id": "smaller_faster",
+      "title": "4. Make a Model Smaller & Faster",
+      "subtitle": "Quantize or prune an existing model to 4-bit/FP8/GGUF with minimal quality loss.",
+      "stages": ["Quantize / Prune", "Export"]
+    }
+  ],
+  "quality_presets": [
+    {
+      "id": "fast_draft",
+      "label": "Fast Draft",
+      "description": "Quick 2-epoch run with rank-32 LoRA for rapid iteration and validation.",
+      "epochs": 2,
+      "lora_r": 32,
+      "max_seq_len": 4096,
+      "quant_bits": "Q4_K_M"
+    },
+    {
+      "id": "balanced",
+      "label": "Balanced",
+      "description": "High-retention trade-off between accuracy, VRAM usage, and training time.",
+      "epochs": 3,
+      "lora_r": 64,
+      "max_seq_len": 8192,
+      "quant_bits": "Q5_K_M"
+    },
+    {
+      "id": "max_quality",
+      "label": "Max Quality (Recommended)",
+      "description": "Maximum rank (r=128), 5 epochs, 16K context, and Q8_0 / FP8 export for peak accuracy.",
+      "epochs": 5,
+      "lora_r": 128,
+      "max_seq_len": 16384,
+      "quant_bits": "Q8_0"
+    }
+  ],
+  "target_runtimes": [
+    "GGUF / Ollama",
+    "vLLM (FP8 / AWQ / Safetensors)",
+    "Hugging Face Safetensors"
+  ],
+  "gpu_tiers": {
+    "starter": {
+      "label": "Starter GPU (16-24 GB)",
+      "vram_gb": 24,
+      "description": "Best for QLoRA fine-tuning & quantization of 0.6B-4B models."
+    },
+    "pro": {
+      "label": "Pro GPU (48-80 GB)",
+      "vram_gb": 80,
+      "description": "Best for full SFT, NeMo, and online logit distillation."
+    },
+    "powerhouse": {
+      "label": "Powerhouse (4x-8x 80 GB+)",
+      "vram_gb": 320,
+      "description": "Multi-GPU cluster for giant model pruning & full distillation."
+    }
+  },
+  "mcp_presets": [
+    {
+      "id": "builtin_web_search",
+      "name": "Built-in Web Search",
+      "description": "Zero-dependency local MCP server providing web_search and fetch_webpage.",
+      "transport": "stdio",
+      "builtin": true,
+      "enabled": true
+    },
+    {
+      "id": "filesystem",
+      "name": "Local Filesystem",
+      "description": "Read and search local project files via @modelcontextprotocol/server-filesystem.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite Database",
+      "description": "Query local SQLite databases via mcp-server-sqlite.",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-sqlite", "--db-path", "data.db"],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "description": "Search repositories, issues, and PRs via @modelcontextprotocol/server-github.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "builtin": false,
+      "enabled": false
+    },
+    {
+      "id": "fetch",
+      "name": "Fetch URL",
+      "description": "Fetch web pages and convert HTML to Markdown via mcp-server-fetch.",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "builtin": false,
+      "enabled": false
+    }
+  ],
+  "estimator_heuristics": {
+    "qlora_gb_per_b": 0.65,
+    "full_sft_gb_per_b": 12.0,
+    "quant_gb_per_b": 2.0,
+    "cuda_overhead_gb": 2.0,
+    "activation_coeff": 0.0004,
+    "lora_r_gb_coeff": 0.01,
+    "flops_per_param_token_qlora": 3.0,
+    "flops_per_param_token_full": 6.0,
+    "default_mfu": 0.30,
+    "multi_gpu_scaling_efficiency": 0.85,
+    "stage_overhead_minutes": 2.0,
+    "chars_per_token": 4.0,
+    "default_tokens_per_row": 256,
+    "default_rows": 500,
+    "estimate_variance_pct": 0.25,
+    "undersize_vram_margin": 0.90,
+    "oversize_vram_threshold": 0.75,
+    "oversize_cost_ratio": 1.5,
+    "timeout_warning_ratio": 0.90,
+    "modal_container_overhead_hourly_usd": 0.10,
+    "driver_profiles": {
+      "unsloth": {
+        "mode": "qlora",
+        "vram_gb_per_b": 0.65,
+        "activation_scale": 0.75,
+        "overhead_gb": 1.8,
+        "flops_per_param_token": 2.5,
+        "stage_overhead_minutes": 2.0
+      },
+      "llamafactory": {
+        "mode": "qlora",
+        "vram_gb_per_b": 0.70,
+        "activation_scale": 1.12,
+        "overhead_gb": 2.0,
+        "flops_per_param_token": 3.0,
+        "stage_overhead_minutes": 2.5
+      },
+      "autotrain": {
+        "mode": "qlora",
+        "vram_gb_per_b": 0.70,
+        "activation_scale": 1.12,
+        "overhead_gb": 2.2,
+        "flops_per_param_token": 3.2,
+        "stage_overhead_minutes": 3.0
+      },
+      "distillkit": {
+        "mode": "distill",
+        "vram_gb_per_b": 2.0,
+        "activation_scale": 1.25,
+        "overhead_gb": 2.5,
+        "flops_per_param_token": 4.5,
+        "stage_overhead_minutes": 3.0
+      },
+      "nemo": {
+        "mode": "full_sft",
+        "vram_gb_per_b": 12.0,
+        "activation_scale": 1.25,
+        "overhead_gb": 4.0,
+        "flops_per_param_token": 6.0,
+        "stage_overhead_minutes": 4.0
+      },
+      "nyuntam": {
+        "mode": "prune_gpu",
+        "vram_gb_per_b": 2.5,
+        "activation_scale": 0.5,
+        "overhead_gb": 2.0,
+        "flops_per_param_token": 2.0,
+        "calib_samples": 256,
+        "stage_overhead_minutes": 2.5
+      },
+      "pare": {
+        "mode": "prune_cpu",
+        "vram_gb_per_b": 0.0,
+        "ram_gb_per_b": 2.5,
+        "overhead_gb": 4.0,
+        "cpu_minutes_per_b": 1.5,
+        "stage_overhead_minutes": 1.0
+      },
+      "llmcompressor": {
+        "mode": "quant_calib",
+        "vram_gb_per_b": 2.4,
+        "overhead_gb": 2.0,
+        "calib_samples": 128,
+        "minutes_per_b_at_100tflops": 0.8,
+        "stage_overhead_minutes": 2.0
+      },
+      "modelopt": {
+        "mode": "quant_calib",
+        "vram_gb_per_b": 2.5,
+        "overhead_gb": 2.5,
+        "calib_samples": 128,
+        "minutes_per_b_at_100tflops": 1.0,
+        "stage_overhead_minutes": 2.5
+      },
+      "_mock": {
+        "mode": "mock",
+        "vram_gb_per_b": 0.0,
+        "overhead_gb": 0.0,
+        "stage_overhead_minutes": 1.0
+      }
+    },
+    "gpu_tflops_patterns": [
+      {"pattern": "RTX PRO 6000", "tflops_bf16": 250.0, "vram_gb": 96},
+      {"pattern": "RTX 6000 Ada", "tflops_bf16": 182.0, "vram_gb": 48},
+      {"pattern": "RTX 5000 Ada", "tflops_bf16": 130.0, "vram_gb": 32},
+      {"pattern": "RTX 4500 Ada", "tflops_bf16": 87.0, "vram_gb": 24},
+      {"pattern": "RTX 4000 Ada", "tflops_bf16": 53.0, "vram_gb": 20},
+      {"pattern": "A6000", "tflops_bf16": 77.0, "vram_gb": 48},
+      {"pattern": "A5000", "tflops_bf16": 56.0, "vram_gb": 24},
+      {"pattern": "A4500", "tflops_bf16": 47.0, "vram_gb": 20},
+      {"pattern": "A4000", "tflops_bf16": 38.0, "vram_gb": 16},
+      {"pattern": "5090", "tflops_bf16": 210.0, "vram_gb": 32},
+      {"pattern": "5080", "tflops_bf16": 113.0, "vram_gb": 16},
+      {"pattern": "5070 Ti", "tflops_bf16": 88.0, "vram_gb": 16},
+      {"pattern": "5070", "tflops_bf16": 62.0, "vram_gb": 12},
+      {"pattern": "4090", "tflops_bf16": 165.0, "vram_gb": 24},
+      {"pattern": "4080 SUPER", "tflops_bf16": 104.0, "vram_gb": 16},
+      {"pattern": "4080", "tflops_bf16": 98.0, "vram_gb": 16},
+      {"pattern": "4070 Ti SUPER", "tflops_bf16": 88.0, "vram_gb": 16},
+      {"pattern": "4070 Ti", "tflops_bf16": 80.0, "vram_gb": 12},
+      {"pattern": "4070 SUPER", "tflops_bf16": 71.0, "vram_gb": 12},
+      {"pattern": "4070", "tflops_bf16": 58.0, "vram_gb": 12},
+      {"pattern": "4060 Ti", "tflops_bf16": 44.0, "vram_gb": 8},
+      {"pattern": "4060", "tflops_bf16": 30.0, "vram_gb": 8},
+      {"pattern": "3090 Ti", "tflops_bf16": 80.0, "vram_gb": 24},
+      {"pattern": "3090", "tflops_bf16": 71.0, "vram_gb": 24},
+      {"pattern": "3080 Ti", "tflops_bf16": 68.0, "vram_gb": 12},
+      {"pattern": "3080", "tflops_bf16": 60.0, "vram_gb": 10},
+      {"pattern": "3070 Ti", "tflops_bf16": 44.0, "vram_gb": 8},
+      {"pattern": "3070", "tflops_bf16": 40.0, "vram_gb": 8},
+      {"pattern": "3060 Ti", "tflops_bf16": 32.0, "vram_gb": 8},
+      {"pattern": "3060", "tflops_bf16": 25.0, "vram_gb": 12},
+      {"pattern": "B200", "tflops_bf16": 2250.0, "vram_gb": 192},
+      {"pattern": "H200", "tflops_bf16": 989.0, "vram_gb": 141},
+      {"pattern": "H100", "tflops_bf16": 989.0, "vram_gb": 80},
+      {"pattern": "L40S", "tflops_bf16": 362.0, "vram_gb": 48},
+      {"pattern": "A100", "tflops_bf16": 312.0, "vram_gb": 80},
+      {"pattern": "A10G", "tflops_bf16": 125.0, "vram_gb": 24},
+      {"pattern": "A10", "tflops_bf16": 125.0, "vram_gb": 24},
+      {"pattern": "L4", "tflops_bf16": 121.0, "vram_gb": 24},
+      {"pattern": "T4", "tflops_bf16": 65.0, "vram_gb": 16},
+      {"pattern": "Apple", "tflops_bf16": 20.0, "vram_gb": 16}
+    ]
+  }
+}
